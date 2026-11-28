@@ -403,7 +403,7 @@ function updateZone() {
 }
 
 // ---------- loop ----------
-const WALK = 28, SPRINT = 70; // m/s — sped up so the whole campus is quick to cross
+const WALK = 45, SPRINT = 110; // m/s — sped up so the whole campus is quick to cross
 let last = performance.now(), hudTimer = 0, puffTimer = 0;
 function frame(now) {
   perf.frameStart();
