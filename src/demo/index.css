@@ -1,0 +1,11 @@
+/* DEMO MODE bar — top centre of the HUD, clear of the goal card (left) and the search bar (right). */
+#demo-bar {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: var(--z-hud);
+  display: flex; align-items: center; gap: 10px; padding: 5px 14px 6px;
+  background: var(--c-card); color: var(--c-ink); border: var(--border); border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-card); font: 700 12px/1.2 var(--font); white-space: nowrap; pointer-events: none;
+}
+#demo-bar[hidden] { display: none; }
+#demo-bar b { background: var(--c-pink); color: #fff; padding: 2px 10px; border-radius: var(--radius-pill); letter-spacing: 0.1em; font-weight: 900; }
+#demo-bar kbd { font: inherit; font-weight: 900; color: var(--c-pink-dark); background: var(--c-pink-pale); border: 1.5px solid var(--c-pink-border); border-radius: 6px; padding: 0 5px; }
+@media (max-width: 1100px) { #demo-bar span:not(:first-of-type) { display: none; } }

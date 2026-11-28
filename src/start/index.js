@@ -6,7 +6,7 @@ import { openCutscene } from './cutscene.js';
 import './index.css';
 
 const hash = window.location.hash;
-const cutsceneRoute = !hash || hash === '#start' || hash === '#cutscene';
+const cutsceneRoute = !hash || ['#start', '#cutscene', '#demo'].includes(hash); // #demo keeps the intro + start screen
 const gameplayDebugHash = hash && !cutsceneRoute;
 
 async function boot() {

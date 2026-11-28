@@ -47,13 +47,15 @@ export const progress = {
   status(id) {
     const ev = EVENT_BY_ID[id], p = get();
     if (!ev) return { available: false, done: false, reasons: ['Unknown event'], cost: null };
-    const cost = costOf(ev, p.year), done = progress.isDone(id), reasons = [];
+    let cost = costOf(ev, p.year); // demo mode: cheaper sanity, prerequisites ignored
+    if (game.demo && cost != null) cost = Math.round(cost * game.demoParams.sanity);
+    const done = progress.isDone(id), reasons = [];
     if (p.graduated) reasons.push('You already graduated');
     if (cost == null) {
       const [a, b] = yearRange(ev);
       reasons.push(a === b ? `Only in Year ${a}` : `Only in Years ${a}–${b}`);
     }
-    for (const r of ev.requires) if (!p.completed[r]) reasons.push(`Complete ${EVENT_BY_ID[r]?.title || r} first`);
+    if (!game.demo) for (const r of ev.requires) if (!p.completed[r]) reasons.push(`Complete ${EVENT_BY_ID[r]?.title || r} first`);
     if (done) reasons.push(ev.frequency === 'game' ? 'Already done (once per game)' : 'Already done this year');
     const sanity = progress.sanity();
     if (cost != null && !ev.ignoreSanity && sanity < cost) reasons.push(`Not enough sanity (${Math.round(sanity)}/${cost})`);

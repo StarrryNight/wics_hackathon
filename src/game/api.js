@@ -14,6 +14,10 @@
 //   game.worldToScreen(x, y) -> [sx, sy] CSS px      game.screenToWorld(sx, sy) -> {x, y}
 //   game.mapMode      boolean (world map open)
 //   await game.ready  resolves once the engine is attached
+//   game.demo         boolean  DEMO MODE (src/demo): on via URL hash #demo (kept for the session), toggled with
+//                     Ctrl+Shift+D. Features check it: 2.5x walk speed, G = jump to goal, N = next year, minigames
+//                     skip intro/countdown and run ~35% as long, instant dialogue text, prerequisites ignored and
+//                     sanity costs x0.3. game.setDemo(on?) flips it (emits 'demo:change'); game.demoParams = the numbers.
 //
 // ── Events (game.on(name, fn) returns an unsubscribe fn) ──────────────────────────────────────
 //   'frame'            { dt, time }                  every rendered frame
@@ -31,6 +35,7 @@
 //   'store:reset'      { kept }                      game.store.reset() wiped progress
 //   'memory:stat'      { key, value, stats }         game.memory.setStat() changed a stat
 //   'year:change'      { year }                      a new school year began (src/events/progression.js)
+//   'demo:change'      { on }                        demo mode switched (game.setDemo / Ctrl+Shift+D)
 //   'game:graduate'    { stats, yearlyGpas }         the Year-4 Final Exam was taken: the run is over
 //
 // ── Store keys (game.store) — persisted in localStorage ───────────────────────────────────────
@@ -87,8 +92,34 @@ let resolveReady;
 const STORE_KEY = 'ubc-explorer:v1';
 const storeData = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } })();
 
+// ---- demo mode flag (see header). Hash '#demo' or '#...&demo' turns it on; the session remembers toggles. ----
+const DEMO_HASH = /(^#|&)demo(&|=|$)/;
+const demoState = (() => {
+  let on = DEMO_HASH.test(location.hash);
+  try {
+    if (on) sessionStorage.setItem('ubc-demo', 'on'); else on = sessionStorage.getItem('ubc-demo') === 'on';
+  } catch { /* storage blocked */ }
+  return { on };
+})();
+
 export const game = {
   ready: new Promise((r) => (resolveReady = r)),
+
+  // ---- demo mode ----
+  get demo() { return demoState.on; },
+  demoParams: { speed: 2.5, sanity: 0.3, time: 0.35, minTime: 6 }, // walk x, sanity-cost x, minigame-duration x, min seconds
+  setDemo(on = !demoState.on) {
+    on = !!on;
+    if (on === demoState.on) return on;
+    demoState.on = on;
+    try { sessionStorage.setItem('ubc-demo', on ? 'on' : 'off'); } catch { /* ignore */ }
+    if (!on && DEMO_HASH.test(location.hash)) { // drop #demo so a reload doesn't switch it back on
+      const rest = location.hash.slice(1).split('&').filter((x) => x !== 'demo' && !x.startsWith('demo=')).join('&');
+      history.replaceState(null, '', location.pathname + location.search + (rest ? '#' + rest : ''));
+    }
+    game.emit('demo:change', { on });
+    return on;
+  },
 
   // ---- event bus ----
   on(name, fn) {
@@ -271,6 +302,7 @@ Object.assign(game, {
     game.store.set('eventProgress', {});
     game.store.set('minigameBest', {});
     game.store.set('coins', 0);
+    game.store.set('progress', {}); // year system (src/events/progression.js) starts fresh too
     game.setCharacter(id);
     game.emit('game:start', { character: id });
   },

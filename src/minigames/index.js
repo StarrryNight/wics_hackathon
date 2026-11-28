@@ -73,6 +73,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // ---------- session ----------
 function runSession(def, options, resolve) {
+  if (game.demo) { // DEMO MODE: no intro/countdown, short round
+    const { time, minTime } = game.demoParams;
+    options = { ...options, skipIntro: true };
+    if (def.duration) def = { ...def, duration: Math.min(def.duration, Math.max(minTime, Math.round(def.duration * time))) };
+  }
   const reduceMotion = !!(game.store.get('settings', {}) || {}).reduceMotion
     || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const prevFocus = document.activeElement;

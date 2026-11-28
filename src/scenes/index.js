@@ -42,7 +42,7 @@ function play(id, { title = '', pages = [], choices = [] } = {}) {
   if (current) current(null);
   return new Promise((resolve) => {
     game.lockInput('scene');
-    const noAnim = reduced();
+    const noAnim = reduced() || game.demo; // demo mode: instant text
     const hero = heroObj();
     const overlay = el('div', 'sc-overlay');
     const frame = el('div', 'sc-frame');

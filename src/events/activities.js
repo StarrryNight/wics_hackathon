@@ -110,14 +110,7 @@ async function endYear(ev, gpa) {
   const res = progress.finishYear(gpa);
   const cum = progress.cumulativeGpa();
   const summary = `Year ${year} GPA: ${gpa.toFixed(2)} · cumulative GPA: ${cum.toFixed(2)}`;
-  if (res.graduated) {
-    await ui().dialog({
-      title: '🎓 You graduated!',
-      body: `<p class="ev-say">You graduated! Final résumé screen coming soon.</p><p class="ev-say">${esc(summary)}</p>`,
-      buttons: [{ label: 'Wow', value: true, primary: true }], dismissable: true,
-    });
-    return;
-  }
+  if (res.graduated) return; // the ending screen (src/endings) listens to 'game:graduate'
   await ui().dialog({
     title: `📅 Year ${res.year}`,
     body: `<p class="ev-say">${esc(summary)}</p><p class="ev-say">A new year begins. Sanity restored to 100.</p>`,

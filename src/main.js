@@ -422,7 +422,7 @@ function frame(now) {
   player.moving = !!(mx || my) && !mapMode;
   player.sprint = player.moving && keys.has('shift');
   if (player.moving) {
-    const len = Math.hypot(mx, my), sp = (player.sprint ? SPRINT : WALK) * dt;
+    const len = Math.hypot(mx, my), sp = (player.sprint ? SPRINT : WALK) * (game.demo ? game.demoParams.speed : 1) * dt;
     [player.x, player.y] = world.move(player.x, player.y, (mx / len) * sp, (my / len) * sp);
     player.angle = Math.atan2(my, mx);
     player.walkT += dt;
