@@ -1,7 +1,6 @@
 # Résumé Rewind — 2-minute demo
 
-Run with demo mode: open `http://localhost:5173/#demo` (or press **Ctrl+Shift+D** in game to toggle;
-`game.demo` is the flag). Reset first (clear `localStorage` key `ubc-explorer:v1`, or `game.store.reset()`).
+Turn demo mode on by adding `#demo` to the URL (e.g. `http://localhost:5173/#demo`, then refresh) or press **Ctrl+Shift+D** in game to toggle; a "DEMO MODE" bar appears in the HUD while it is on (`game.demo` is the flag). Reset first (clear `localStorage` key `ubc-explorer:v1`, or `game.store.reset()`).
 Normal play is unchanged when demo mode is off.
 
 ## Run-of-show (target 2:00, hard stop 2:15)
@@ -34,7 +33,7 @@ Optional Year 1 flavour if time allows: Imagine Day booths along Main Mall (`#im
 1. `game.demo` flag in `src/game/api.js` (URL hash `#demo`, toggle Ctrl+Shift+D), documented in the header.
 2. Minigames (`src/minigames/index.js`): skip intro and countdown, scale `duration` to ~35% (min 6 s).
 3. Typewriter/dialogue (`src/ui`, event scenes): instant text.
-4. Movement (`src/main.js`): faster walk/sprint, and **G** teleports to the current waypoint.
+4. Movement (`src/main.js`): walk and sprint multiplied by 2.5 (scales the `WALK`/`SPRINT` constants on main, not hard-coded), and **G** teleports to the current waypoint.
 5. Year/sanity: cheaper sanity costs and **N** = next year shortcut; quick graduation path.
 6. Pre-unlocked prerequisites so any event can be entered in any order.
-7. Small "DEMO" badge so the presenter knows it is active.
+7. A visible "DEMO MODE" bar in the HUD (top centre) listing the shortcuts: G = jump to goal, N = next year, Ctrl+Shift+D = off.
