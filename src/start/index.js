@@ -2,9 +2,12 @@
 import { game } from '../game/api.js';
 import { CHARACTERS } from '../art/characters.js';
 import { drawPlayer } from '../art/sprites.js';
+import { openCutscene } from './cutscene.js';
 import './index.css';
 
-const gameplayDebugHash = window.location.hash && window.location.hash !== '#start';
+const hash = window.location.hash;
+const cutsceneRoute = !hash || hash === '#start' || hash === '#cutscene';
+const gameplayDebugHash = hash && !cutsceneRoute;
 
 async function boot() {
   await game.ready;
@@ -12,6 +15,10 @@ async function boot() {
   // Debug routes may open gameplay directly. Normal app entry and #start always show selection.
   if (gameplayDebugHash) return;
 
+  openCutscene(() => showCharacterSelection());
+}
+
+function showCharacterSelection() {
   game.lockInput('start-scene');
 
   const overlay = document.createElement('div');
