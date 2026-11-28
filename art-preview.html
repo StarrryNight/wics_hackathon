@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pixel Art Kit</title>
+<style>
+  :root { --bg: #fdf6ee; --ink: #7b5a6e; --card: #fffaf4; --line: #ecdcd4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 600 13px/1.4 'Nunito', system-ui, sans-serif; }
+  main { max-width: 1360px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  p.note { margin: 0 0 8px; opacity: .8; }
+  canvas { image-rendering: pixelated; display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .card span { font-size: 11px; }
+  .scene { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .chk { background: #fff; background-image: repeating-conic-gradient(#f3ebe4 0 25%, #fff 0 50%); background-size: 12px 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pixel art kit (src/art) — preview</h1>
+  <p class="note">Scale: 2 art px per metre. "game" = ×2 (camera zoom 4 css px/m), "zoom" = ×6. Colours are the game's current pastel palette.</p>
+
+  <h2>Mock scene</h2>
+  <div class="scene"><div class="card"><canvas id="scene4"></canvas><span>mock scene ×4</span></div></div>
+  <div class="scene" style="margin-top:10px"><div class="card"><canvas id="scene2"></canvas><span>same scene at game scale ×2</span></div></div>
+
+  <h2>Ground tiles</h2>
+  <div class="row" id="tiles"></div>
+
+  <h2>Roofs (shingle pattern per roof colour)</h2>
+  <div class="row" id="roofs"></div>
+
+  <h2>Trees</h2>
+  <div class="row" id="trees"></div>
+
+  <h2>Props</h2>
+  <div class="row" id="props"></div>
+
+  <h2>Player (idle ×2 frames, walk ×4 frames, 4 directions)</h2>
+  <div class="row" id="player"></div>
+</main>
+
+<script type="module">
+import { PPM, scaled } from '/src/art/pixel.js';
+import { TILE_NAMES, tileCanvas, makeTiles, WATER_FRAMES } from '/src/art/tiles.js';
+import { ROOFS, GROUND, PROPS, FLOWERS } from '/src/art/palette.js';
+import * as S from '/src/art/sprites.js';
+
+const el = (id) => document.getElementById(id);
+function card(parent, canvas, label, chk) {
+  const d = document.createElement('div'); d.className = 'card';
+  if (chk) canvas.classList.add('chk');
+  d.append(canvas);
+  const s = document.createElement('span'); s.textContent = label; d.append(s);
+  parent.append(d);
+  return canvas;
+}
+function repeat(src, nx, ny, k) {
+  const c = document.createElement('canvas'); c.width = src.width * nx * k; c.height = src.height * ny * k;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.drawImage(src, i * src.width * k, j * src.height * k, src.width * k, src.height * k);
+  return c;
+}
+
+// ---- tiles ----
+for (const n of TILE_NAMES) {
+  const t = tileCanvas(n);
+  const reps = Math.ceil(64 / t.width);
+  card(el('tiles'), repeat(t, reps, reps, 2), `${n} (game, ${reps}×${reps})`);
+  card(el('tiles'), scaled(t, 6), `${n} ×6`);
+}
+
+// ---- roofs ----
+ROOFS.forEach((_, ci) => {
+  const c = document.createElement('canvas'); c.width = 40; c.height = 28;
+  const g = c.getContext('2d'); g.scale(PPM, PPM);
+  S.drawRoof(g, [[2, 2, 18, 2, 18, 12, 2, 12]], 0, ci);
+  card(el('roofs'), scaled(c, 4), `roof ${ci}`);
+});
+
+// ---- trees / props ----
+for (const kind of ['round', 'pine']) for (let size = 0; size < 3; size++) for (let v = 0; v < 2; v++)
+  card(el('trees'), scaled(S.treeSprite(kind, size, v).canvas, 4), `${kind} s${size} v${v}`, true);
+for (let v = 0; v < 3; v++) card(el('props'), scaled(S.bushSprite(v).canvas, 4), `bush ${v}`, true);
+FLOWERS.forEach((_, i) => card(el('props'), scaled(S.flowerSprite(i, 3).canvas, 4), `flowers ${i}`, true));
+card(el('props'), scaled(S.lampSprite().canvas, 4), 'lamp', true);
+card(el('props'), scaled(S.benchSprite(true).canvas, 4), 'bench E–W', true);
+card(el('props'), scaled(S.benchSprite(false).canvas, 4), 'bench N–S', true);
+card(el('props'), scaled(S.roofUnitSprite(0).canvas, 4), 'roof unit 0', true);
+card(el('props'), scaled(S.roofUnitSprite(1).canvas, 4), 'roof unit 1', true);
+
+// ---- player (animated) ----
+const playerCards = [];
+for (const dir of S.PLAYER_DIRS) for (const anim of ['idle', 'walk']) {
+  const c = document.createElement('canvas'); c.width = 16 * 4; c.height = 20 * 4;
+  card(el('player'), c, `${dir} ${anim}`, true);
+  playerCards.push([c, dir, anim]);
+}
+const strip = document.createElement('canvas'); strip.width = 16 * 4 * 4; strip.height = 20 * 4;
+card(el('player'), strip, 'walk down frames 0–3', true);
+{ const g = strip.getContext('2d'); g.imageSmoothingEnabled = false; for (let f = 0; f < 4; f++) g.drawImage(S.playerSprite('down', 'walk', f).canvas, f * 64, 0, 64, 80); }
+
+// ---- mock scene (world metres; rendered at art resolution, then upscaled with nearest-neighbour) ----
+const WW = 110, WH = 66; // metres
+const art = document.createElement('canvas'); art.width = WW * PPM; art.height = WH * PPM;
+const A = art.getContext('2d');
+const tex = [...Array(WATER_FRAMES)].map((_, f) => makeTiles(A, f));
+const poly = (pts) => { const p = new Path2D(); p.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) p.lineTo(pts[i], pts[i + 1]); p.closePath(); return p; };
+const line = (pts) => { const p = new Path2D(); p.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) p.lineTo(pts[i], pts[i + 1]); return p; };
+const rot = (cx, cy, w, h, a) => { const c = Math.cos(a), s = Math.sin(a); return [[-w, -h], [w, -h], [w, h], [-w, h]].flatMap(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]); };
+
+const pondPts = [2, 40, 10, 36, 20, 38, 27, 44, 28, 52, 22, 58, 12, 60, 4, 57, 1, 50];
+const pond = poly(pondPts);
+const lawn = poly([34, 14, 100, 14, 102, 46, 36, 46]);
+const plaza = poly([44, 38, 66, 38, 66, 47, 44, 47]);
+const forest = poly([88, 48, 110, 46, 110, 66, 84, 66]);
+const sandPath = line([30, 62, 40, 56, 52, 56]);
+const road = line([0, 6, 110, 6]);
+const footA = line([22, 9, 30, 26, 40, 50, 55, 60, 80, 60, 108, 54]);
+const footB = line([55, 47, 55, 60]);
+const buildings = [
+  { rings: [[40, 18, 64, 18, 64, 34, 40, 34]], h: 14, ci: 0 },
+  { rings: [[72, 16, 96, 16, 96, 40, 86, 40, 86, 28, 72, 28]], h: 20, ci: 1 },
+  { rings: [rot(14, 22, 7, 5, -0.3)], h: 9, ci: 2 },
+  { rings: [[68, 34, 80, 34, 80, 42, 68, 42]], h: 7, ci: 3 },
+];
+const trees = [[33, 15, 3.2], [37, 38, 4.5, 'round'], [70, 50, 3.6], [100, 22, 5], [102, 36, 4.2, 'pine'], [6, 14, 4.6, 'pine'], [26, 32, 3.8],
+  [90, 52, 4.8, 'pine'], [98, 56, 5.4, 'pine'], [106, 50, 4.0, 'round'], [94, 62, 4.4, 'round'], [104, 63, 5, 'pine'], [86, 60, 3.6, 'pine']];
+const bushes = [[30, 40, 0], [66, 52, 1], [8, 30, 2], [99, 44, 0], [34, 28, 2]];
+const flowers = [[60, 51, 1, 3], [63, 53, 2, 2], [26, 18, 3, 3], [44, 52, 0, 3], [17, 33, 1, 2], [36, 56, 2, 2]];
+const lamps = [[28, 25], [44, 55], [68, 57]];
+const benches = [[50, 51, true], [61, 57, true], [33, 31, false]];
+
+function drawScene(t) {
+  const frame = Math.floor(t * 2.5) % WATER_FRAMES, T = tex[frame];
+  A.setTransform(1, 0, 0, 1, 0, 0); A.clearRect(0, 0, art.width, art.height);
+  A.setTransform(PPM, 0, 0, PPM, 0, 0);
+  A.imageSmoothingEnabled = false;
+  // --- ground layer ---
+  A.fillStyle = T.meadow; A.fillRect(0, 0, WW, WH);
+  const fill = (p, style) => S.hardLayer(A, 1, (g) => { g.fillStyle = style; g.fill(p); });
+  const stroke = (p, style, w, dash) => S.hardLayer(A, 1, (g) => { g.lineWidth = w; g.strokeStyle = style; g.lineJoin = 'round'; g.lineCap = 'round'; if (dash) g.setLineDash(dash); g.stroke(p); });
+  fill(lawn, T.lawn); fill(forest, T.forest);
+  // pond: sandy bank, water, then pixel shallows + foam just inside the shoreline
+  stroke(pond, T.sand, 5);
+  fill(pond, T.pond);
+  S.hardLayer(A, 1, (g) => { g.clip(pond); S.drawShore(g, pond, t); });
+  stroke(sandPath, T.dirt, 2.5);
+  // roads: kerb, surface, lane marks; footpaths: edge, stones
+  stroke(road, PROPS.kerb, 10); stroke(road, T.asphalt, 8); stroke(road, PROPS.laneYellow, 0.5, [3, 3]);
+  for (const f of [footA, footB]) stroke(f, PROPS.footEdge, 4);
+  fill(plaza, PROPS.footEdge);
+  for (const f of [footA, footB]) stroke(f, T.paving, 3);
+  fill(poly([44.5, 38.5, 65.5, 38.5, 65.5, 46.5, 44.5, 46.5]), T.plaza);
+  // building drop shadows: hard-edged, one translucent plum pass
+  S.hardLayer(A, 0.2, (g) => buildings.forEach((b) => S.drawBuildingShadow(g, b.rings, b.h)));
+  // --- sprites sorted by ground y, buildings placed by their south edge ---
+  const items = [];
+  trees.forEach(([x, y, r, kind], i) => items.push([y, () => S.drawTree(A, x, y, r, i, kind)]));
+  bushes.forEach(([x, y, v]) => items.push([y, () => S.drawSprite(A, S.bushSprite(v), x, y)]));
+  flowers.forEach(([x, y, c, n]) => items.push([y - 5, () => S.drawSprite(A, S.flowerSprite(c, n), x, y)]));
+  lamps.forEach(([x, y]) => items.push([y, () => S.drawSprite(A, S.lampSprite(), x, y)]));
+  benches.forEach(([x, y, a]) => items.push([y, () => S.drawSprite(A, S.benchSprite(a), x, y)]));
+  buildings.forEach((b) => {
+    const maxY = Math.max(...b.rings[0].filter((_, i) => i % 2));
+    items.push([maxY, () => S.hardLayer(A, 1, (g) => S.drawBuilding(g, b.rings, Math.max(2, b.h * 0.45), b.ci))]);
+  });
+  items.push([28 - 9, () => S.drawSprite(A, S.roofUnitSprite(1), 90, 22 - 9)]);
+  items.push([28 - 6.3, () => S.drawSprite(A, S.roofUnitSprite(0), 48, 24 - 6.3)]);
+  items.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
+}
+
+// player walks back and forth along the lower footpath
+function playerAt(t) {
+  const span = 26, u = (t * 3.2) % (span * 2), fwd = u < span;
+  const x = 56 + (fwd ? u : span * 2 - u);
+  return { x, y: 60, angle: fwd ? 0 : Math.PI };
+}
+
+const c4 = el('scene4'), c2 = el('scene2');
+c4.width = art.width * 4; c4.height = art.height * 4;
+c2.width = art.width * 2; c2.height = art.height * 2;
+function frame(now) {
+  const t = now / 1000;
+  drawScene(t);
+  for (const [c, k] of [[c4, 4], [c2, 2]]) {
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(art, 0, 0, c.width, c.height);
+    const p = playerAt(t);
+    S.drawPlayer(g, p.x * PPM * k, p.y * PPM * k, k, S.playerPose(p.angle, true, t, t));
+    const idle = S.playerPose(Math.PI / 2, false, 0, t);
+    S.drawPlayer(g, 55 * PPM * k, 50 * PPM * k, k, idle);
+  }
+  for (const [c, dir, anim] of playerCards) {
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    const pose = anim === 'walk' ? { dir, anim, frame: Math.floor(t * 8) % 4, blink: false } : { dir, anim, frame: Math.floor(t * 1.6) % 2, blink: t % 3.7 < 0.14 };
+    S.drawPlayer(g, 32, 76, 4, pose);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

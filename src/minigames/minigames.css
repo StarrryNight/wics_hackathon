@@ -1,0 +1,127 @@
+/* Minigame overlay — pastel cards, Nunito. All classes prefixed .mg- */
+.mg-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; box-sizing: border-box;
+  background: radial-gradient(circle at 30% 20%, rgba(255, 228, 238, 0.92), rgba(205, 239, 252, 0.92));
+  backdrop-filter: blur(4px);
+  font-family: 'Nunito', 'Quicksand', system-ui, sans-serif; color: #7b5a6e;
+  animation: mg-fade 0.18s ease-out; outline: none;
+}
+.mg-overlay * { box-sizing: border-box; }
+.mg-closing { animation: mg-fade 0.18s ease-in reverse forwards; }
+.mg-reduce, .mg-reduce * { animation: none !important; transition: none !important; }
+
+.mg-stage {
+  width: min(960px, 100%); height: min(680px, 100%);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.mg-hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mg-title {
+  font-weight: 800; font-size: 20px; display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 3px solid #ffd1df; box-shadow: 0 4px 0 #ffd1df; border-radius: 999px; padding: 4px 16px 4px 8px;
+}
+.mg-icon { font-size: 22px; }
+.mg-pills { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.mg-pill {
+  background: #fff; border: 3px solid #ffd1df; box-shadow: 0 4px 0 #ffd1df; border-radius: 999px;
+  padding: 4px 14px; font-weight: 800; font-size: 17px; min-width: 64px; text-align: center;
+}
+.mg-pill b { color: #e0588a; }
+.mg-pill[hidden] { display: none; }
+.mg-hurry { animation: mg-pulse 0.5s ease-in-out infinite alternate; border-color: #ff6f9c; }
+.mg-x {
+  width: 40px; height: 40px; border-radius: 50%; border: 3px solid #ffd1df; background: #fff; color: #e0588a;
+  font: 800 18px inherit; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #ffd1df;
+}
+.mg-x:hover { background: #fff0f5; }
+
+.mg-frame {
+  position: relative; flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.mg-canvas {
+  display: block; border-radius: 22px; background: #fff;
+  border: 4px solid #fff; box-shadow: 0 6px 0 #ffd1df, 0 10px 30px rgba(123, 90, 110, 0.15);
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+}
+.mg-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; border-radius: 22px; }
+.mg-layer {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+}
+.mg-layer > * { pointer-events: auto; }
+.mg-layer:empty { display: none; }
+
+.mg-card {
+  position: relative; overflow: hidden;
+  background: #fff; border: 3px solid #ffd1df; box-shadow: 0 4px 0 #ffd1df, 0 12px 40px rgba(123, 90, 110, 0.18);
+  border-radius: 24px; padding: 22px 28px; max-width: min(440px, 100%); width: 100%; text-align: center;
+  max-height: 100%; overflow-y: auto;
+}
+.mg-pop { animation: mg-pop 0.28s cubic-bezier(.2, 1.6, .5, 1); }
+.mg-card h2 { margin: 4px 0 6px; font-size: 26px; font-weight: 800; color: #e0588a; }
+.mg-card h3 { margin: 14px 0 6px; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+.mg-big-icon { font-size: 46px; line-height: 1.1; }
+.mg-desc { margin: 0; font-weight: 700; }
+.mg-how { list-style: none; padding: 0; margin: 0; font-weight: 700; }
+.mg-how li { padding: 3px 0; }
+.mg-how li::before { content: '✿ '; color: #ff6f9c; }
+.mg-meta { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.mg-meta span { background: #fff0f5; border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 14px; }
+.mg-btns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+.mg-btn {
+  font-family: inherit; font-weight: 800; font-size: 17px; cursor: pointer;
+  background: #ff6f9c; color: #fff; border: none; border-radius: 999px; padding: 10px 24px;
+  box-shadow: 0 4px 0 #e0588a; transition: transform 0.08s;
+}
+.mg-btn:hover { transform: translateY(-1px); }
+.mg-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0588a; }
+.mg-btn:focus-visible, .mg-pick:focus-visible, .mg-x:focus-visible { outline: 3px solid #7fd0f0; outline-offset: 2px; }
+.mg-ghost { background: #fff; color: #e0588a; border: 3px solid #ffd1df; box-shadow: 0 4px 0 #ffd1df; padding: 7px 20px; }
+.mg-ghost:active { box-shadow: 0 1px 0 #ffd1df; }
+.mg-hint { margin: 10px 0 0; font-size: 13px; opacity: 0.65; font-weight: 700; }
+
+.mg-count {
+  font-size: 120px; font-weight: 800; color: #ff6f9c;
+  text-shadow: 0 6px 0 #fff, 0 10px 0 #ffd1df; animation: mg-pop 0.35s cubic-bezier(.2, 1.6, .5, 1);
+  pointer-events: none;
+}
+.mg-go { color: #5fba73; }
+
+.mg-stats { display: flex; gap: 12px; justify-content: center; margin-top: 10px; }
+.mg-stats div { background: #fff0f5; border-radius: 16px; padding: 10px 20px; min-width: 110px; }
+.mg-stats small { display: block; font-weight: 800; opacity: 0.7; }
+.mg-stats b { font-size: 30px; color: #e0588a; }
+.mg-stats em { display: block; font-style: normal; font-weight: 800; color: #5fba73; font-size: 13px; }
+.mg-lost h2 { color: #9a7b8d; }
+
+.mg-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.mg-confetti i {
+  position: absolute; top: -12px; left: calc(var(--i) * 5.5% + 2%); width: 8px; height: 12px; border-radius: 3px;
+  background: hsl(calc(var(--i) * 47deg) 90% 78%);
+  animation: mg-fall 1.6s calc(var(--i) * 0.05s) ease-in forwards;
+}
+
+.mg-picker-card { max-width: min(720px, 100%); }
+.mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
+.mg-pick {
+  font-family: inherit; color: inherit; cursor: pointer; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: #fff; border: 3px solid #ffd1df; box-shadow: 0 4px 0 #ffd1df; border-radius: 18px; padding: 14px 12px;
+}
+.mg-pick:hover { background: #fff7fa; transform: translateY(-2px); }
+.mg-pick b { font-size: 17px; color: #e0588a; }
+.mg-pick small { font-weight: 700; font-size: 13px; opacity: 0.8; }
+.mg-pick em { font-style: normal; font-weight: 800; font-size: 13px; }
+
+@keyframes mg-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mg-pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes mg-pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes mg-fall { to { transform: translateY(420px) rotate(540deg); opacity: 0; } }
+
+@media (max-width: 560px) {
+  .mg-title { font-size: 16px; }
+  .mg-pill { font-size: 14px; padding: 3px 10px; min-width: 0; }
+  .mg-count { font-size: 80px; }
+  .mg-card { padding: 16px; }
+}

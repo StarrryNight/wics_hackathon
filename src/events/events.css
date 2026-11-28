@@ -1,0 +1,34 @@
+/* events module — "Press F to talk" prompt + fallback dialog (only used if src/ui isn't loaded) */
+#ev-prompt {
+  position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px;
+  font: 800 15px Nunito, system-ui, sans-serif; color: #7b5a6e; cursor: pointer;
+  background: #fff; border: 3px solid #ffd1df; border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(224, 88, 138, 0.18);
+  animation: ev-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), ev-bob 1.6s ease-in-out 0.3s infinite;
+}
+#ev-prompt[hidden] { display: none; }
+#ev-prompt:hover { border-color: #ff9fc0; }
+#ev-prompt kbd {
+  display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 9px;
+  font: 800 14px Nunito, system-ui, sans-serif; color: #fff; background: #ff6f9c; box-shadow: 0 3px 0 #e0588a;
+}
+@keyframes ev-pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } }
+@keyframes ev-bob { 50% { transform: translateX(-50%) translateY(-3px); } }
+
+.ev-say { margin: 0; line-height: 1.45; }
+
+/* fallback dialog */
+.ev-fb-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(123, 90, 110, 0.25); }
+.ev-fb-card {
+  width: min(420px, calc(100vw - 32px)); padding: 18px 20px 16px; background: #fff; border: 3px solid #ffd1df;
+  border-radius: 22px; font: 700 14px Nunito, system-ui, sans-serif; color: #7b5a6e;
+}
+.ev-fb-card h3 { margin: 0 0 10px; font-size: 17px; font-weight: 800; color: #e0588a; }
+.ev-fb-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.ev-btn {
+  font: 800 13px Nunito, system-ui, sans-serif; color: #7b5a6e; background: #fff; border: 2px solid #ffd1df;
+  border-radius: 999px; padding: 7px 14px; cursor: pointer;
+}
+.ev-btn.primary { color: #fff; background: #ff6f9c; border-color: #ff6f9c; }
+.ev-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }

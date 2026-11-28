@@ -1,0 +1,127 @@
+/* src/ui — dialogs, panels, notifications, HUD buttons.
+   Uses the design tokens declared at :root in src/style.css. */
+
+/* ── shared building blocks (other modules may use these classes too) ── */
+.ui-card {
+  background: var(--c-card); border: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-card);
+  color: var(--c-ink); font-family: var(--font);
+}
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 18px 10px; min-width: 92px; cursor: pointer; user-select: none;
+  font: 800 14px var(--font); color: var(--c-pink-dark);
+  background: #fff; border: var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-chunky);
+  transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.ui-btn:hover { background: var(--c-pink-pale); transform: translateY(-1px); }
+.ui-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--c-pink-border); }
+.ui-btn:focus-visible { outline: 3px solid var(--c-pink-focus); outline-offset: 2px; }
+.ui-btn.primary { color: #fff; background: var(--c-pink); border-color: var(--c-pink-dark); box-shadow: var(--shadow-btn-primary); }
+.ui-btn.primary:hover { background: #ff7fa8; }
+.ui-btn.primary:active { box-shadow: 0 1px 0 #c94a7a; }
+.ui-btn.danger { color: #d24b6a; }
+.ui-btn.big { width: 100%; padding: 12px 18px 13px; font-size: 16px; justify-content: flex-start; gap: 12px; }
+.ui-btn.big .ico { width: 26px; text-align: center; font-size: 18px; }
+
+.ui-input {
+  width: 100%; padding: 9px 15px; font: 700 14px var(--font); color: var(--c-ink); outline: none;
+  background: #fff; border: var(--border); border-radius: var(--radius-sm);
+}
+.ui-input:focus { border-color: var(--c-pink-focus); }
+.ui-input::placeholder { color: var(--c-muted); }
+
+.ui-backdrop {
+  position: fixed; inset: 0; display: grid; place-items: center; padding: 16px;
+  background: var(--backdrop); backdrop-filter: blur(2px); animation: uiFade 0.18s ease;
+}
+.ui-backdrop.closing { animation: uiFadeOut 0.16s ease forwards; }
+.ui-backdrop.closing > * { animation: uiPopOut 0.16s ease forwards; }
+
+/* ── HUD buttons (same look as #help-btn) ── */
+.hud-btn {
+  position: relative; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center;
+  font: 800 19px var(--font); color: var(--c-pink-dark); line-height: 1;
+  background: var(--c-card); border: var(--border); box-shadow: var(--shadow-card);
+  transition: transform 0.15s, background 0.15s;
+}
+.hud-btn:hover, .hud-btn.active { background: var(--c-pink-pale); transform: translateY(-1px) scale(1.06); }
+.hud-btn:focus-visible { outline: 3px solid var(--c-pink-focus); outline-offset: 2px; }
+.hud-btn svg { width: 20px; height: 20px; display: block; }
+.hud-btn .hud-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px;
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff;
+  background: var(--c-pink); border: 2px solid #fff; border-radius: var(--radius-pill);
+  animation: uiPop 0.3s var(--ease-pop);
+}
+.hud-btn .hud-badge[hidden] { display: none; }
+.ui-hud-fallback { position: fixed; top: 14px; right: 14px; z-index: var(--z-hud); display: flex; gap: 8px; }
+
+/* ── dialog ── */
+.ui-dialog-backdrop { z-index: var(--z-dialog); }
+.ui-dialog {
+  width: min(400px, 100%); padding: 20px 22px 18px; text-align: center;
+  animation: uiPop 0.28s var(--ease-pop);
+}
+.ui-dialog .ui-dialog-icon { font-size: 34px; line-height: 1; margin-bottom: 6px; }
+.ui-dialog h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; color: var(--c-pink-dark); }
+.ui-dialog .ui-dialog-body { font-size: 14px; font-weight: 700; line-height: 1.45; }
+.ui-dialog .ui-dialog-body:empty { display: none; }
+.ui-dialog .ui-dialog-body p { margin: 0 0 8px; }
+.ui-dialog .ui-input { margin-top: 10px; }
+.ui-dialog .ui-dialog-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+
+/* ── panel ── */
+.ui-panel-backdrop { z-index: var(--z-panel); }
+.ui-panel {
+  display: flex; flex-direction: column; width: min(var(--panel-w, 460px), 100%); max-height: min(640px, calc(100vh - 32px));
+  animation: uiPop 0.26s var(--ease-pop);
+}
+.ui-panel-backdrop.right { place-items: stretch end; }
+.ui-panel-backdrop.right .ui-panel { max-height: none; height: 100%; animation: uiSlideIn 0.28s var(--ease-pop); }
+.ui-panel-backdrop.right.closing > * { animation: uiSlideOut 0.18s ease forwards; }
+.ui-panel-head {
+  display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 20px;
+  border-bottom: 2px dashed var(--c-pink-line);
+}
+.ui-panel-head h2 { flex: 1; margin: 0; font-size: 19px; font-weight: 800; color: var(--c-pink-dark); }
+.ui-panel-back, .ui-panel-close {
+  flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; cursor: pointer;
+  font: 800 17px var(--font); color: var(--c-pink-dark); background: #fff; border: var(--border); box-shadow: 0 3px 0 var(--c-pink-border);
+}
+.ui-panel-back:hover, .ui-panel-close:hover { background: var(--c-pink-pale); }
+.ui-panel-back[hidden] { display: none; }
+.ui-panel-body { padding: 16px 20px 20px; overflow: auto; font-size: 14px; font-weight: 700; }
+
+/* ── notifications ── */
+#ui-notify {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: var(--z-notify);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+}
+.ui-note {
+  display: flex; align-items: center; gap: 9px; max-width: min(440px, calc(100vw - 32px));
+  padding: 7px 16px 8px 9px; border-radius: var(--radius-pill); font-size: 14px; font-weight: 800;
+  pointer-events: auto; cursor: pointer; animation: noteIn 0.32s var(--ease-pop);
+}
+.ui-note .ui-note-ico {
+  flex: none; width: 28px; height: 28px; display: grid; place-items: center; font-size: 15px;
+  background: var(--c-pink-pale); border-radius: 50%;
+}
+.ui-note .ui-note-more { flex: none; margin-left: 4px; padding: 1px 7px; font-size: 11px; color: #fff; background: var(--c-pink-soft); border-radius: var(--radius-pill); }
+.ui-note.out { animation: noteOut 0.22s ease forwards; }
+@keyframes noteIn { from { opacity: 0; transform: translateY(-14px) scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes noteOut { to { opacity: 0; transform: translateY(-10px) scale(0.92); } }
+@media (max-width: 900px) { #ui-notify { top: auto; bottom: 46px; } }
+
+kbd.ui-kbd, .ui-panel kbd {
+  display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 2px; text-align: center;
+  font: 800 11px var(--font); color: var(--c-ink);
+  background: #fff7fa; border: 1.5px solid #ffc2d4; border-bottom-width: 3px; border-radius: 7px;
+}
+
+@keyframes uiFade { from { opacity: 0; } }
+@keyframes uiFadeOut { to { opacity: 0; } }
+@keyframes uiPop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes uiPopOut { to { opacity: 0; transform: scale(0.92); } }
+@keyframes uiSlideIn { from { transform: translateX(105%); } }
+@keyframes uiSlideOut { to { transform: translateX(105%); } }

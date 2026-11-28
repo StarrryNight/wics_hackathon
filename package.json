@@ -1,0 +1,27 @@
+{
+  "name": "wics_hackathon",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "map": "node scripts/build-map.mjs",
+    "fetch-osm": "bash scripts/fetch-osm.sh",
+    "fetch-osm-2d": "bash scripts/fetch-osm-2d.sh",
+    "map2d": "node scripts/build-map2d.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}

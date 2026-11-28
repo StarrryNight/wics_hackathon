@@ -1,0 +1,119 @@
+/* ── Design tokens — reuse these in feature CSS (src/ui, src/events, src/minigames, src/phone) ── */
+:root {
+  --c-pink: #ff6f9c;          /* accent */
+  --c-pink-dark: #e0588a;     /* headings, accent text */
+  --c-pink-soft: #ff8fb4;     /* toast, small caps labels */
+  --c-pink-border: #ffd1df;   /* card borders + chunky shadow */
+  --c-pink-line: #ffe0ea;     /* dashed dividers */
+  --c-pink-pale: #fff0f5;     /* hover / selected fill */
+  --c-pink-focus: #ff9fc0;    /* focus rings */
+  --c-ink: #7b5a6e;           /* body text (plum) */
+  --c-ink-soft: #b48ea2;      /* secondary text */
+  --c-muted: #c9a5b6;         /* placeholders, hints */
+  --c-card: rgba(255, 255, 255, 0.94);
+  --c-sky: #8fd6f2;
+  --c-mint: #8fd6b5; --c-lilac: #bba8f0; --c-butter: #ffe38a; --c-peach: #f6bb8c;
+  --font: 'Nunito', 'Quicksand', system-ui, sans-serif;
+  --radius: 18px; --radius-sm: 12px; --radius-pill: 999px;
+  --border: 2.5px solid var(--c-pink-border);
+  --shadow-chunky: 0 4px 0 var(--c-pink-border);
+  --shadow-card: 0 4px 0 var(--c-pink-border), 0 6px 16px rgba(190, 120, 150, 0.18);
+  --shadow-btn-primary: 0 4px 0 #c94a7a, 0 6px 14px rgba(224, 88, 138, 0.3);
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --backdrop: rgba(123, 90, 110, 0.28);
+  /* stacking: HUD < panels < dialogs < notifications */
+  --z-hud: 10; --z-panel: 100; --z-dialog: 200; --z-notify: 300;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #8fd6f2;
+  font-family: 'Nunito', 'Quicksand', system-ui, sans-serif; color: #7b5a6e;
+}
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.mapmode #game { cursor: crosshair; }
+
+.card, #hud > div, #help, #search, #results, #help-btn {
+  background: var(--c-card);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+#hud { z-index: var(--z-hud); position: fixed; top: 16px; left: 16px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#waypoint { padding: 8px 16px 9px; min-width: 190px; max-width: 320px; }
+#waypoint small { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #ff8fb4; }
+#waypoint div { font-size: 15px; font-weight: 800; color: #7b5a6e; }
+#waypoint span { font-size: 13px; font-weight: 700; color: #e0588a; }
+
+#zone {
+  position: fixed; top: 22%; left: 50%; transform: translateX(-50%);
+  font-size: 30px; font-weight: 800; color: #fff; white-space: nowrap; pointer-events: none; opacity: 0;
+  text-shadow: 0 3px 0 #e0709a, 0 0 18px rgba(120, 40, 90, 0.35);
+  -webkit-text-stroke: 1px rgba(224, 112, 154, 0.4);
+}
+#zone::before, #zone::after { content: '✿'; margin: 0 14px; font-size: 22px; vertical-align: middle; }
+#zone.show { animation: zone 3s ease forwards; }
+@keyframes zone {
+  0% { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.9); }
+  12%, 75% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(1); }
+}
+
+#search-wrap { z-index: var(--z-hud); position: fixed; top: 14px; right: 14px; width: calc(290px + var(--hud-btns, 1) * 50px); max-width: calc(100vw - 28px); }
+.search-row { display: flex; gap: 8px; }
+#search-wrap #search { flex: 1; min-width: 0; }
+#help-btn {
+  flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; cursor: pointer;
+  font: 800 20px 'Nunito', system-ui, sans-serif; color: #e0588a; transition: transform 0.15s, background 0.15s;
+}
+#help-btn:hover, #help-btn[aria-expanded='true'] { background: #fff0f5; transform: translateY(-1px) scale(1.06); }
+#help-btn:focus-visible { outline: 3px solid #ff9fc0; outline-offset: 2px; }
+#help-btn.pulse { animation: pulse 1.4s ease-in-out 4; }
+@keyframes pulse { 50% { transform: scale(1.15); box-shadow: 0 4px 0 #ffd1df, 0 0 0 6px rgba(255, 143, 180, 0.35); } }
+#search {
+  width: 100%; padding: 9px 15px; font: 700 14px 'Nunito', system-ui, sans-serif; color: #7b5a6e; outline: none;
+}
+#search::placeholder { color: #c9a5b6; }
+#search:focus { border-color: #ff9fc0; }
+#results { list-style: none; margin: 10px 0 0; padding: 4px; overflow: hidden; }
+#results:empty { display: none; }
+#results li { padding: 7px 11px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; border-radius: 12px; }
+#results li span { color: #c9a5b6; font-size: 11px; }
+#results li.sel, #results li:hover { background: #fff0f5; }
+
+#minimap {
+  position: fixed; right: 18px; bottom: 36px; cursor: pointer; border-radius: 50%;
+  border: 5px solid #fff;
+  box-shadow: 0 0 0 3px #ffd1df, 0 5px 0 3px #ffbfd2, 0 10px 22px rgba(120, 60, 100, 0.3);
+  transition: transform 0.15s;
+}
+#minimap:hover { transform: scale(1.05); }
+body.mapmode #minimap { display: none; }
+
+#help { margin-top: 10px; padding: 14px 18px 12px; font-size: 13px; animation: helpPop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: top right; }
+#help[hidden] { display: none; }
+#help h2 { margin: 0 0 10px; font-size: 17px; font-weight: 800; color: #e0588a; }
+#help dl { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px 12px; margin: 0; align-items: center; }
+#help dt { line-height: 1.9; }
+#help dt span { font-size: 11px; font-weight: 700; color: #b48ea2; }
+#help dd { margin: 0; font-weight: 700; }
+#help kbd {
+  display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 2px; text-align: center;
+  font: 800 11px 'Nunito', system-ui, sans-serif; color: #7b5a6e;
+  background: #fff7fa; border: 1.5px solid #ffc2d4; border-bottom-width: 3px; border-radius: 7px;
+}
+#help p { margin: 12px 0 0; padding-top: 10px; border-top: 2px dashed #ffe0ea; font-size: 12px; font-weight: 600; line-height: 1.4; }
+#attrib { position: fixed; left: 14px; bottom: 8px; font-size: 11px; color: #7b5a6e; background: rgba(255, 255, 255, 0.75); padding: 1px 8px; border-radius: 10px; }
+#attrib a { color: #e0588a; }
+
+#toast {
+  position: fixed; top: 74px; left: 50%; transform: translateX(-50%);
+  background: #ff8fb4; color: #fff; padding: 10px 20px; border-radius: 999px;
+  font-size: 15px; font-weight: 800; box-shadow: 0 4px 0 #e5709a, 0 8px 18px rgba(229, 112, 154, 0.35);
+}
+#toast.pop { animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+@keyframes helpPop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+

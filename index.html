@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UBC Explorer ✿</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div id="waypoint" hidden></div>
+    </div>
+    <div id="zone"></div>
+
+    <div id="search-wrap">
+      <div class="search-row">
+        <input id="search" type="text" placeholder="🔍 Where to? ( / )" autocomplete="off" spellcheck="false" />
+        <button id="help-btn" class="pulse" type="button" aria-label="How to play" aria-expanded="false" aria-controls="help" title="How to play (H)">?</button>
+      </div>
+      <ul id="results"></ul>
+      <div id="help" role="dialog" aria-label="How to play" hidden>
+        <h2>How to play ✿</h2>
+        <dl>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>or</span> <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Walk around</dd>
+          <dt><kbd>Shift</kbd> <span>hold</span></dt><dd>Sprint</dd>
+          <dt><kbd>Scroll</kbd> <span>or</span> <kbd>Q</kbd><kbd>E</kbd></dt><dd>Zoom in / out</dd>
+          <dt><kbd>/</kbd></dt><dd>Search &amp; set a goal</dd>
+          <dt><kbd>M</kbd> <span>or click radar</span></dt><dd>World map</dd>
+          <dt><span>Map:</span> <kbd>Click</kbd></dt><dd>Set a goal there</dd>
+          <dt><span>Map:</span> <kbd>Shift</kbd>+<kbd>Click</kbd></dt><dd>Teleport there</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Close map / panel</dd>
+          <dt><kbd>H</kbd></dt><dd>Toggle this panel</dd>
+        </dl>
+        <p>💗 Follow the pink heart (and the arrow at the screen edge) to reach your goal. Walk up to a building to see its name.</p>
+      </div>
+    </div>
+
+    <canvas id="minimap"></canvas>
+
+    <div id="toast" hidden></div>
+    <div id="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors</div>
+
+    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/plugins.js"></script>
+  </body>
+</html>
