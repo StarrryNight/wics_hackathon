@@ -10,27 +10,25 @@
 // Bullet text = entry.resume, else a generated line from title/outcome/score. Bullets are deduped.
 // Debug: #resume-demo seeds sample memory (only if memory is empty), e.g. #resume-demo&phone=resume
 import { game } from '../../game/api.js';
-import { openPopup } from './popup.js';
+import { openPopup, playerInfo, sectionsOf, activityLine, resumeEntries } from './popup.js';
 import './resume.css';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const clean = (s) => String(s || '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
 
-const FILE = 'Resume_FINAL_v7(2).docx';
+const fileName = () => `${playerInfo().first}_Resume_FINAL_v7(2).docx`;
 const PAGE_W = 816, PAGE_H = 1056; // US Letter @ 96dpi
 const YEAR_DATES = ['Fall 2023', 'Fall 2024', 'Fall 2025', 'Fall 2026'];
 const DATES = { coop: ['Summer 2026', 'Winter 2026', 'Summer 2025'], extracurriculars: ['2025 – Present', '2024 – Present', '2024 – 2025', '2023 – Present'], projects: ['Fall 2025', 'Spring 2025', 'Winter 2025', 'Fall 2024'] };
 
-// Event ids from src/events/masterlist.js decide the section first; otherwise the first positive stat delta does.
-const BY_ID = [[/^(co-?op|career-fair)/, 'coop'], [/^(personal-project|hackathon)/, 'projects'], [/^(club|design-team|imagine-day)/, 'extracurriculars']];
-const BY_STAT = ['coop', 'extracurriculars', 'projects', 'connections'];
 const yearlyGpas = () => {
   try { const a = game.progress?.yearlyGpas?.() ?? game.store.get('progress', {})?.yearlyGpas; return Array.isArray(a) ? a : []; } catch { return []; }
 };
 
 function line(e) {
-  if (e.resume) return e.resume.replace(/^(Skills|Hobbies):\s*/i, '');
+  const r = activityLine(e);
+  if (r) return r.replace(/^(Skills|Hobbies):\s*/i, '');
   const title = clean(e.title) || 'Something impressive';
   if (e.kind === 'minigame') {
     return e.outcome === 'won'
@@ -42,20 +40,22 @@ function line(e) {
 
 function build() {
   const buckets = { coop: [], extracurriculars: [], projects: [], connections: [], skills: [], interests: [], other: [] };
-  const seen = new Set();
-  for (const e of game.memory.all()) {
-    if (e.id === 'final-exam' || e.id === 'linkedout-scroll') continue; // GPA lives in Education
-    const id = String(e.id || '');
-    let sec = /^skills:/i.test(e.resume || '') ? 'skills' : /^hobbies:/i.test(e.resume || '') ? 'interests' : null;
-    if (!sec && e.resume) sec = BY_ID.find(([re]) => re.test(id))?.[1];
-    if (!sec) sec = BY_STAT.find((k) => (e.stats?.[k] || 0) > 0);
-    if (!sec && e.resume) sec = 'other';
-    if (!sec) continue;
-    const text = line(e);
-    const norm = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    if (seen.has(norm)) continue;
+  const seen = new Set(); // per section + year: the same activity in Year 1 and Year 2 appears twice, never twice in one year
+  const add = (sec, e, text) => {
+    const norm = `${sec}|${e.year || 0}|${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
+    if (seen.has(norm)) return;
     seen.add(norm);
     buckets[sec].push({ text, year: e.year });
+  };
+  for (const e0 of resumeEntries()) {
+    const e = e0.year == null && /^imagine-day/.test(String(e0.id)) ? { ...e0, year: 1 } : e0; // Imagine Day is always Year 1
+    if (e.id === 'final-exam' || e.id === 'linkedout-scroll') continue; // GPA lives in Education
+    const skill = /^skills:/i.test(e.resume || '') ? 'skills' : /^hobbies:/i.test(e.resume || '') ? 'interests' : null;
+    if (skill) { add(skill, e, line(e)); continue; }
+    const secs = sectionsOf(e);
+    for (const sec of secs) add(sec, e, line(e));
+    if (!secs.length && (e.stats?.connections || 0) > 0) buckets.connections.push({ text: '', year: e.year });
+    else if (!secs.length && e.resume) add('other', e, line(e));
   }
   return buckets;
 }
@@ -79,10 +79,11 @@ function entry(item, dateList, i, loc) {
 function pageHtml() {
   const st = game.memory.stats();
   const b = build();
+  const me = playerInfo();
   const empty = !game.memory.all().length;
   const sec = (title, body) => `<section class="rd-sec"><h2>${title}</h2>${body}</section>`;
-  const head = `<header class="rd-head"><h1>Alex J. Student</h1>
-    <p>Vancouver, BC &nbsp;|&nbsp; (604) 555-0123 &nbsp;|&nbsp; alex.student@example.com &nbsp;|&nbsp; linkedin.com/in/alex-student-ish</p></header>`;
+  const head = `<header class="rd-head"><h1>${esc(me.full)}</h1>
+    <p>Vancouver, BC &nbsp;|&nbsp; (604) 555-0123 &nbsp;|&nbsp; ${esc(me.email)} &nbsp;|&nbsp; linkedin.com/in/${esc(me.handle.replace(/\./g, '-'))}-ish</p></header>`;
   if (empty) {
     return `${head}<div class="rd-empty"><p><b>This document is currently blank.</b></p>
       <p>Attend events, join clubs and build things — your experience will appear here as you go.</p></div>`;
@@ -97,8 +98,7 @@ function pageHtml() {
   if (b.projects.length) out.push(sec('Projects', b.projects.map((t, i) => entry(t, DATES.projects, i)).join('')));
   const lead = [...b.extracurriculars.map((t, i) => entry(t, DATES.extracurriculars, i))];
   const bullets = b.other.map((x) => x.text);
-  if (st.connections > 0) bullets.push(`Built a professional network of ${Math.round(st.connections)} connections${b.connections.length ? '; ' + b.connections.map((x) => x.text).join('; ') : ''}`);
-  else bullets.push(...b.connections.map((x) => x.text));
+  if (st.connections > 0) bullets.push(`Built a professional network of ${Math.round(st.connections)} connections`);
   if (bullets.length) lead.push(`<ul>${bullets.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
   if (lead.length) out.push(sec('Leadership &amp; Activities', lead.join('')));
   if (b.skills.length || b.interests.length) {
@@ -147,17 +147,17 @@ function renderDoc(container, ui) {
 
 function openResume() {
   return openPopup({
-    id: 'resume', title: `📄 ${FILE}`, className: 'rs-pop',
+    id: 'resume', title: `📄 ${fileName()}`, className: 'rs-pop',
     mount(body, popup) {
       const ui = { zoom: 1 };
       popup.tools.innerHTML = '<button type="button" class="rs-zo" title="Zoom out">−</button><span class="rs-zv"></span><button type="button" class="rs-zi" title="Zoom in">+</button>';
       const zv = popup.tools.querySelector('.rs-zv');
-      const draw = () => { zv.textContent = `${Math.round(ui.zoom * 100)}%`; renderDoc(body, ui); };
+      const draw = () => { popup.el.querySelector('.ap-title').textContent = `📄 ${fileName()}`; zv.textContent = `${Math.round(ui.zoom * 100)}%`; renderDoc(body, ui); };
       const zoom = (d) => { ui.zoom = Math.min(1.6, Math.max(0.6, Math.round((ui.zoom + d) * 100) / 100)); draw(); };
       popup.tools.querySelector('.rs-zo').addEventListener('click', () => zoom(-0.2));
       popup.tools.querySelector('.rs-zi').addEventListener('click', () => zoom(0.2));
       draw();
-      const offs = [game.on('memory:record', draw), game.on('memory:stat', draw), game.on('store:reset', draw), game.on('year:change', draw), game.on('game:graduate', draw)];
+      const offs = [game.on('memory:record', draw), game.on('memory:stat', draw), game.on('store:reset', draw), game.on('year:change', draw), game.on('character:change', draw), game.on('game:graduate', draw)];
       addEventListener('resize', draw);
       return () => { offs.forEach((off) => off()); removeEventListener('resize', draw); };
     },

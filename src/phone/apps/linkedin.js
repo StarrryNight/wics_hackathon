@@ -9,7 +9,7 @@
 //   linkedin line) and the cooldown is derived from the last such entry's `at` (no extra store key).
 // Debug: #linkedin-demo seeds fake memory once; #phone=linkedin opens the app.
 import { game } from '../../game/api.js';
-import { openPopup } from './popup.js';
+import { openPopup, playerInfo, sectionsOf, activityLine, resumeEntries } from './popup.js';
 import './linkedin.css';
 
 // ── Check-the-feed tuning (all numbers live here) ─────────────────────────────────────────────
@@ -50,8 +50,8 @@ const ago = (iso) => {
   return `${Math.floor(s / 86400)}d`;
 };
 
-const BLOB = `<svg viewBox="0 0 64 64" class="lo-blob" aria-hidden="true">
-  <defs><radialGradient id="loBlobG" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe4ee"/><stop offset="1" stop-color="#ff9fc0"/></radialGradient></defs>
+const blob = (c) => `<svg viewBox="0 0 64 64" class="lo-blob" aria-hidden="true">
+  <defs><radialGradient id="loBlobG" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${c?.bodyLight || '#ffe4ee'}"/><stop offset="1" stop-color="${c?.body || '#ff9fc0'}"/></radialGradient></defs>
   <path d="M32 16 V9" stroke="#5fba73" stroke-width="2.4" stroke-linecap="round"/>
   <ellipse cx="27.5" cy="8.5" rx="5" ry="2.5" fill="#86d58f" transform="rotate(-28 27.5 8.5)"/>
   <ellipse cx="36.5" cy="8.5" rx="5" ry="2.5" fill="#86d58f" transform="rotate(28 36.5 8.5)"/>
@@ -84,15 +84,9 @@ function strength(s) {
 }
 
 // group memory into profile sections by which stat they raised
-const BY_ID = [[/^(co-?op|career-fair)/, 'coop'], [/^(personal-project|hackathon)/, 'projects'], [/^(club|design-team|imagine-day)/, 'extracurriculars']];
 function sections(entries) {
   const out = { coop: [], extracurriculars: [], projects: [] };
-  for (const e of entries) {
-    if (e.id === SCROLL_ID || e.id === 'final-exam') continue;
-    const byId = e.resume || e.linkedin ? BY_ID.find(([re]) => re.test(String(e.id || '')))?.[1] : null;
-    const key = byId || Object.keys(out).find((k) => e.stats?.[k] > 0);
-    if (key) out[key].push(e);
-  }
+  for (const e of entries) for (const k of sectionsOf(e)) out[k].push(e);
   return out;
 }
 const yearlyGpas = () => {
@@ -182,13 +176,14 @@ const logoSq = (txt, seed) => `<span class="lo-sq" style="background:${SQ[hash(s
 function render(root, phone) {
   const entries = game.memory.all();
   const s = game.memory.stats();
-  const sec = sections(entries);
+  const sec = sections(resumeEntries());
   const str = strength(s);
   const chance = Math.round(game.interviewChance() * 100);
   const posts = entries.filter((e) => e.linkedin).reverse();
   const scrolls = entries.filter((e) => e.id === SCROLL_ID).reverse();
   const left = cooldownLeft(entries);
   const yg = yearlyGpas();
+  const me0 = playerInfo(), BLOB = blob(me0.palette);
   const views = 3 + (entries.length * 7) % 40;
 
   const actions = `<div class="lo-actions"><button type="button">${ic('like')}<span>Like</span></button><button type="button">${ic('comment')}<span>Comment</span></button><button type="button">${ic('repost')}<span>Repost</span></button><button type="button">${ic('send')}<span>Send</span></button></div>`;
@@ -199,9 +194,9 @@ function render(root, phone) {
       <p class="lo-text">${esc(text)}</p>${fx}${counts(likes, comments)}${actions}
     </article>`;
   const me = `<span class="lo-av lo-av-me">${BLOB}</span>`;
-  const myPost = (e) => post({ avatar: me, name: 'You', sub: headline(s), time: ago(e.at), text: e.linkedin, likes: likesFor(e), comments: hash(e.at) % 12 });
+  const myPost = (e) => post({ avatar: me, name: me0.full, sub: headline(s), time: ago(e.at), text: e.linkedin, likes: likesFor(e), comments: hash(e.at) % 12 });
 
-  const item = (e, kind) => `<li>${logoSq(e.place || e.resume || e.title, e.id || e.title)}<div><b>${esc(e.resume || e.title || e.outcome)}</b>${
+  const item = (e, kind) => `<li>${logoSq(e.place || e.resume || e.title, e.id || e.title)}<div><b>${esc(activityLine(e) || e.resume || e.title || e.outcome)}</b>${
     e.place ? `<span>${esc(e.place)}${kind === 'coop' ? ' · Co-op' : ''}</span>` : ''}${e.outcome && (e.resume || e.id === 'ubc') ? `<small>${esc(e.outcome)}</small>` : ''}</div></li>`;
   const section = (title, list, empty, kind) => `<section class="lo-card lo-sec"><div class="lo-sec-h"><h4>${title}</h4>${ic('plus', 'lo-ic-s')}</div>${
     list.length ? `<ul class="lo-list">${list.map((e) => item(e, kind)).join('')}</ul>` : `<p class="lo-empty">${empty}</p>`}</section>`;
@@ -215,7 +210,7 @@ function render(root, phone) {
       <div class="lo-banner"></div>
       <div class="lo-avatar">${BLOB}</div>
       <div class="lo-top-in">
-        <h3 class="lo-name">You <small>(they/them)</small></h3>
+        <h3 class="lo-name">${esc(me0.full)}</h3>
         <p class="lo-headline">${esc(headline(s))}</p>
         <p class="lo-meta">UBC · Vancouver, British Columbia · <a>Contact info</a></p>
         <p class="lo-conn"><a>${s.connections >= 500 ? '500+' : s.connections} connection${s.connections === 1 ? '' : 's'}</a></p>
@@ -226,7 +221,7 @@ function render(root, phone) {
     <section class="lo-card lo-sec"><div class="lo-sec-h"><h4>Analytics</h4></div><p class="lo-priv">${ic('globe', 'lo-ic-s')} Private to you</p>
       <div class="lo-an"><div>${ic('people')}<b>${views} profile views</b><small>Discover who's viewed your profile.</small></div><div>${ic('search')}<b>${strength(s).pct}% profile strength</b><small>${str.label}</small></div></div></section>
     <section class="lo-card lo-sec"><div class="lo-sec-h"><h4>About</h4>${ic('pencil', 'lo-ic-s')}</div>
-      <p class="lo-about">${esc(headline(s))}. Passionate about leveraging opportunities to synergize with stakeholders.${s.gpa > 0 ? ` GPA ${s.gpa.toFixed(2)}.` : ''}</p></section>
+      <p class="lo-about">${me0.archetype ? esc(me0.archetype) + '. ' : ''}${esc(headline(s))}. Passionate about leveraging opportunities to synergize with stakeholders.${s.gpa > 0 ? ` GPA ${s.gpa.toFixed(2)}.` : ''}</p></section>
     <section class="lo-card lo-sec"><div class="lo-sec-h"><div><h4>Activity</h4><small class="lo-sub">${s.connections} followers</small></div><button type="button" class="lo-pill">Create a post</button></div>
       ${posts.length ? `<div class="lo-act">${posts.slice(0, 4).map((e) => `<div class="lo-act-i"><small>You posted this · ${ago(e.at)}</small><p>${esc(e.linkedin)}</p><small>${likesFor(e)} reactions · ${hash(e.at) % 12} comments</small></div>`).join('')}</div>`
         : '<p class="lo-empty">You haven\'t posted yet. Go do something, then be humble about it.</p>'}</section>
@@ -295,7 +290,7 @@ function openLinkedin(phone) {
       body.append(root, x);
       const draw = () => { const y = body.scrollTop; render(root, api); body.scrollTop = y; };
       draw();
-      const offs = ['memory:record', 'memory:stat', 'year:change', 'store:reset', 'linkedout:npc'].map((ev) => game.on(ev, draw));
+      const offs = ['memory:record', 'memory:stat', 'year:change', 'character:change', 'store:reset', 'linkedout:npc'].map((ev) => game.on(ev, draw));
       const timer = setInterval(() => {
         const btn = root.querySelector('.lo-scroll');
         if (!btn?.disabled) return;
