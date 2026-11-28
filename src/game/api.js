@@ -175,7 +175,8 @@ game.memory = {
   setStat(key, value) {
     const st = game.memory.stats();
     if (!(key in st)) return;
-    const [lo, hi] = CLAMP[key] || [-Infinity, Infinity];
+    const [lo, hi0] = CLAMP[key] || [-Infinity, Infinity];
+    const hi = key === 'sanity' ? (getCharacter(game.store.get('character'))?.maxSanity || hi0) : hi0; // same cap as record()
     st[key] = Math.max(lo, Math.min(hi, Math.round(value * 100) / 100));
     game.store.set('stats', st);
     game.emit('memory:stat', { key, value: st[key], stats: st });
@@ -233,31 +234,28 @@ game.ready.then(() => { if (game.player) game.player.character = game.store.get(
 if (typeof window !== 'undefined') window.game = game; // handy in the console
 
 //
-// Character selection and academic year state (src/start and src/art/characters.js)
-//   game.characterConfig(id)       -> centralized character config
-//   game.characterActivityCost(id, activity, baseCost) -> clamped activity cost
-//   game.characterEventUnlocked(id, eventId, context) -> character-aware prerequisite check
-//   game.initializeCharacter(id)  -> one-time confirmation reset for a new playthrough
-//   game.advanceAcademicYear()    -> increments year and resets sanity to character max
-// Store keys: 'academicYear' number 1–4; 'character' string.
+// Character selection (src/start and src/art/characters.js). The year / sanity / cost rules live in the
+// events system (service 'progress', src/events/progression.js + masterlist.js); these are thin wrappers:
+//   game.characterConfig(id)       -> centralized character config (maxSanity, costModifiers, unlocks)
+//   game.activityCost(eventId)     -> masterlist sanity cost for the current year + the character's modifier (null = not offered)
+//   game.characterActivityCost(id, eventId, baseCost) -> baseCost + that character's modifier, clamped at 0
+//   game.characterEventUnlocked(id, eventId) -> progress.status(eventId).available (character rules applied there)
+//   game.initializeCharacter(id)  -> new game on confirm: resets memory/stats/store AND the 'progress' store key
+//   game.advanceAcademicYear()    -> deprecated wrapper: progress.setYear(year + 1) (sanity reset to the character's max)
+// Store key 'academicYear' is DEPRECATED and no longer written: use game.progress.year() / store key 'progress'.
+// 'academicYear:change' is still emitted next to 'year:change'.
 
-import { getCharacter, getActivityCost, isEventUnlocked } from '../art/characters.js';
+import { getCharacter, getActivityCost } from '../art/characters.js';
+
+const progressSvc = () => services.get('progress');
 
 Object.assign(game, {
   characterConfig(id) { return getCharacter(id); },
   characterActivityCost(id, activity, baseCost) {
     return Math.round(getActivityCost(id, activity, baseCost) * 100) / 100;
   },
-  characterEventUnlocked(id, eventId, context = {}) {
-    const stats = game.memory.stats();
-    return isEventUnlocked(id, eventId, {
-      year: game.store.get('academicYear', 1),
-      completedEvents: game.store.get('completedEvents', []),
-      projects: stats.projects,
-      extracurriculars: stats.extracurriculars,
-      ...context,
-    });
-  },
+  activityCost(eventId) { return progressSvc()?.cost(eventId) ?? null; },
+  characterEventUnlocked(id, eventId) { return !!progressSvc()?.status(eventId).available; },
   initializeCharacter(id) {
     const char = getCharacter(id);
     const stats = Object.fromEntries(Object.entries(STATS).map(([k, def]) => [k, def.start]));
@@ -266,23 +264,19 @@ Object.assign(game, {
 
     game.store.set('memory', []);
     game.store.set('stats', stats);
-    game.store.set('academicYear', 1);
+    game.store.set('progress', {}); // events system back to Year 1 (progression.js fills the defaults)
     game.store.set('completedEvents', []);
     game.store.set('eventProgress', {});
     game.store.set('minigameBest', {});
     game.store.set('coins', 0);
     game.setCharacter(id);
+    game.emit('year:change', { year: 1 });
     game.emit('game:start', { character: id });
   },
   advanceAcademicYear() {
-    const year = game.store.get('academicYear', 1);
-    if (year >= 4) return;
-    const nextYear = year + 1;
-    const char = getCharacter(game.store.get('character'));
-    const stats = game.memory.stats();
-    stats.sanity = char.maxSanity;
-    game.store.set('academicYear', nextYear);
-    game.store.set('stats', stats);
-    game.emit('academicYear:change', { year: nextYear, sanity: char.maxSanity });
+    const p = progressSvc();
+    if (!p || p.year() >= 4) return;
+    p.setYear(p.year() + 1);
+    game.emit('academicYear:change', { year: p.year(), sanity: p.maxSanity() });
   },
 });

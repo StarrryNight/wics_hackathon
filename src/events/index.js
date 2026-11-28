@@ -164,7 +164,7 @@ function finish(booth) {
 // ---------------------------------------------------------------- masterlist spots
 const evsAt = (year) => {
   const by = new Map();
-  for (const ev of EVENTS) if (costOf(ev, year) != null) {
+  for (const ev of EVENTS) if (progress.cost(ev.id, year) != null) {
     const name = buildingFor(ev, year);
     if (!by.has(name)) by.set(name, []);
     by.get(name).push(ev);

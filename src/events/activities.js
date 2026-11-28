@@ -120,7 +120,7 @@ async function endYear(ev, gpa) {
   }
   await ui().dialog({
     title: `📅 Year ${res.year}`,
-    body: `<p class="ev-say">${esc(summary)}</p><p class="ev-say">A new year begins. Sanity restored to 100.</p>`,
+    body: `<p class="ev-say">${esc(summary)}</p><p class="ev-say">A new year begins. Sanity restored to ${progress.maxSanity()}.</p>`,
     buttons: [{ label: `Start Year ${res.year}`, value: true, primary: true }], dismissable: true,
   });
 }
