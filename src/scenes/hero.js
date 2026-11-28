@@ -37,7 +37,11 @@ export const FACE = { eye: '#1b1620', blush: '#f29a9a' };
 
 // The protagonist for scenes: the selected character (game.player.character) if it matches one of
 // these ids, else the first.
+// Start-screen character ids (src/art/characters.js) -> scene hero ids, matched by outfit/skin/hair.
+export const START_TO_HERO = { maya: 'teal', jamie: 'orange', jules: 'lavender', owen: 'green', nina: 'red' };
+
 export function heroFor(id) {
-  return CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
+  const key = START_TO_HERO[id] || id;
+  return CHARACTERS.find((c) => c.id === key) || CHARACTERS[0];
 }
 export const HERO = CHARACTERS[0];
