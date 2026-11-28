@@ -46,13 +46,15 @@ export function sign(ctx, text, x, y, alpha, small = false) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = `800 ${small ? 11 : 13}px ${FONT}`;
-  const w = ctx.measureText(text).width + 20, h = small ? 20 : 24;
+  // label sizes (CSS px): building signs 18, POI signs 14
+  const fs = small ? 14 : 18;
+  ctx.font = `800 ${fs}px ${FONT}`;
+  const w = ctx.measureText(text).width + fs * 1.6, h = Math.round(fs * 1.75);
   ctx.fillStyle = '#8a5a3c';
-  ctx.fillRect(x - 2, y + h / 2 - 2, 4, 8);
-  ctx.fillStyle = '#c98f5f'; ctx.strokeStyle = '#8a5a3c'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x - w / 2 + 4, y - h / 2 + 3, w - 8, 3);
+  ctx.fillRect(x - 2.5, y + h / 2 - 2, 5, 10);
+  ctx.fillStyle = '#c98f5f'; ctx.strokeStyle = '#8a5a3c'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x - w / 2 + 5, y - h / 2 + 4, w - 10, 3);
   ctx.fillStyle = '#fff8ea'; ctx.fillText(text, x, y + 1);
   ctx.restore();
 }

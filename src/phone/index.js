@@ -4,12 +4,14 @@
 // Service (await game.need('phone')):
 //   open(appId?)   open the phone (home screen, or straight into an app)
 //   close()        isOpen()
+//   registerApp({ ..., popup(phone)?  — if set, tapping the icon closes the phone and calls popup() (a large centred overlay) instead of open().
 //   registerApp({ id, name, icon, color, order = 50, open(container, phone) })
 //       Adds an icon to the home screen. `open` renders the app into `container` (an empty div) and
 //       may return a cleanup fn (called when the app is left). `phone` = { close(), home(),
 //       open(appId), setTitle(text), notify(msg, opts) }.
 // Debug hash: #phone opens the home screen, #phone=<appId> opens that app.
 import { game } from '../game/api.js';
+import { PHONE_ICON } from './icon.js';
 import { eventsApp } from './events-app.js';
 import { resumeApp } from './apps/resume.js';
 import { linkedinApp } from './apps/linkedin.js';
@@ -78,6 +80,7 @@ const phoneApi = {
 function openApp(id) {
   const app = apps.get(id);
   if (!app) return home();
+  if (app.popup) { close(); app.popup(phoneApi); return; } // popup apps (résumé, LinkedOut) render large over the game
   leaveApp();
   root.classList.add('in-app');
   titleEl.textContent = app.name;
@@ -96,6 +99,7 @@ function openApp(id) {
 }
 
 function open(appId) {
+  if (appId && apps.get(appId)?.popup) { if (openState) close(); apps.get(appId).popup(phoneApi); return; }
   if (!root) build();
   if (!openState) {
     openState = true;
@@ -142,7 +146,7 @@ if (linkedinApp) registerApp(linkedinApp);
 (async () => {
   const ui = await game.need('ui');
   await game.ready;
-  ui.addHudButton({ id: 'phone', icon: '📱', label: 'Phone', order: 10, onClick: () => (openState ? close() : open()) });
+  ui.addHudButton({ id: 'phone', icon: PHONE_ICON, label: 'Phone', order: 10, onClick: () => (openState ? close() : open()) });
   const m = location.hash.match(/phone(?:=([\w-]+))?/);
   if (m) open(m[1]);
 })().catch((err) => console.error('[phone] boot failed', err));

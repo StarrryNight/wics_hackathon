@@ -9,6 +9,7 @@
 //   linkedin line) and the cooldown is derived from the last such entry's `at` (no extra store key).
 // Debug: #linkedin-demo seeds fake memory once; #phone=linkedin opens the app.
 import { game } from '../../game/api.js';
+import { openPopup } from './popup.js';
 import './linkedin.css';
 
 // ── Check-the-feed tuning (all numbers live here) ─────────────────────────────────────────────
@@ -83,12 +84,46 @@ function strength(s) {
 }
 
 // group memory into profile sections by which stat they raised
+const BY_ID = [[/^(co-?op|career-fair)/, 'coop'], [/^(personal-project|hackathon)/, 'projects'], [/^(club|design-team|imagine-day)/, 'extracurriculars']];
 function sections(entries) {
   const out = { coop: [], extracurriculars: [], projects: [] };
   for (const e of entries) {
-    for (const k of Object.keys(out)) if (e.stats?.[k] > 0) out[k].push(e);
+    if (e.id === SCROLL_ID || e.id === 'final-exam') continue;
+    const byId = e.resume || e.linkedin ? BY_ID.find(([re]) => re.test(String(e.id || '')))?.[1] : null;
+    const key = byId || Object.keys(out).find((k) => e.stats?.[k] > 0);
+    if (key) out[key].push(e);
   }
   return out;
+}
+const yearlyGpas = () => {
+  try { const a = game.progress?.yearlyGpas?.() ?? game.store.get('progress', {})?.yearlyGpas; return Array.isArray(a) ? a : []; } catch { return []; }
+};
+
+// ── NPC noise: fake classmates post flavour (no stat effects). Last 30 kept in store 'linkedout-npc'. ──
+const NPC_KEY = 'linkedout-npc', NPC_MAX = 30;
+const NPC_NAMES = [['Jordan Lee', 'Aspiring Visionary | Synergy Enthusiast'], ['Sam Patel', 'Intern of Intern Affairs @ Startup'], ['Morgan Chen', 'Growth Mindset Coach (Year 2)'],
+  ['Taylor Brooks', 'Thought Leader in Training | UBC \'27'], ['Riley Nguyen', 'Open to Work | Open to Everything'], ['Casey Wong', 'Founder, CEO, Intern (self-appointed)'],
+  ['Avery Kim', 'Recruiter @ Big Corp | Hiring (not really)'], ['Jamie Singh', 'Student | Hustler | Napper'], ['Drew Martin', 'Midterm Survivor | Coffee Philosopher']];
+const NPC_TEXTS = ['I\'m thrilled to announce I\'ve accepted a position as Intern of Intern Affairs 🚀 #blessed', 'Humbled to have survived midterm season 🙏',
+  'Agree? 👇 Sleep is a growth mindset blocker.', '5 lessons my failed group project taught me about leadership 🧵',
+  'Just wrapped a 36-hour hackathon. My app does nothing, but the vibes were immaculate 💻 #hackathon', 'Excited to share I\'ve joined my 9th club. Time management is a myth.',
+  'Hi {name}, I came across your profile and think you\'d be a great fit for an unpaid opportunity! 🤝', 'Someone viewed your profile. Upgrade to see who (it was your mom).',
+  'Co-op update: my coffee run was flawless. Promotion incoming. ☕', 'Networking is just making friends with a purpose. I have 500+ purposes.',
+  'Rejected from 47 internships. Here\'s how it made me a better human 🧵', 'Thank you to the vending machine in Koerner for believing in me.',
+  'Reminder: your GPA does not define you. (Mine is 4.3, but still.)', 'Pivoting my career to "something with computers". DMs open.'];
+let npcUnread = 0;
+const npcPosts = () => { try { const a = game.store.get(NPC_KEY, []); return Array.isArray(a) ? a : []; } catch { return []; } };
+function addNpcPost() {
+  const [name, sub] = pick(NPC_NAMES);
+  const p = { at: new Date().toISOString(), name, sub, text: pick(NPC_TEXTS).replace('{name}', 'there'), n: Math.floor(Math.random() * 1e6) };
+  game.store.set(NPC_KEY, [p, ...npcPosts()].slice(0, NPC_MAX));
+  if (!popupOpen) { npcUnread++; game.ui?.setHudBadge?.('phone', npcUnread); }
+  game.emit('linkedout:npc', p);
+}
+let popupOpen = false;
+function startNpcs() {
+  const next = () => setTimeout(() => { if (!game.mapMode) addNpcPost(); next(); }, 30000 + Math.random() * 60000);
+  next();
 }
 
 function lastScroll(entries) {
@@ -117,8 +152,32 @@ function scrollFeed(phone) {
   return entry;
 }
 
-let tab = 'profile';
+let tab = 'feed';
 let fresh = null; // at-timestamp of the post to highlight
+
+// ── tiny hand-drawn icons (24x24, stroke based) ─────────────────────────────────────────────
+const P = {
+  home: '<path d="M3 11l9-7.5 9 7.5v9.5h-6v-6H9v6H3z"/>',
+  people: '<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2.2 4.5 5.3"/>',
+  plus: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.6 2H4.4z"/><path d="M10 21.3a2.2 2.2 0 004 0"/>',
+  jobs: '<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 5.5v2M3 13h18"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L21 21"/>',
+  msg: '<path d="M4 4.5h16a1 1 0 011 1v10.5a1 1 0 01-1 1h-8l-5 3.6V17H4a1 1 0 01-1-1V5.5a1 1 0 011-1z"/><path d="M7.5 9h9M7.5 12.5h5.5"/>',
+  like: '<path d="M7.5 10.5v10H3.5v-10zM7.5 10.5l4-7.2c1.7 0 2.6 1.3 2.2 3l-.6 2.6h5.6a1.8 1.8 0 011.8 2.2l-1.3 6.5a2.6 2.6 0 01-2.5 2H7.5"/>',
+  comment: '<path d="M4 4.5h16a1 1 0 011 1v10.5a1 1 0 01-1 1h-8l-5 3.6V17H4a1 1 0 01-1-1V5.5a1 1 0 011-1z"/>',
+  repost: '<path d="M4 11V9a3 3 0 013-3h11M15 2.8L18.5 6 15 9.2M20 13v2a3 3 0 01-3 3H6M9 14.8L5.5 18 9 21.2"/>',
+  send: '<path d="M21 3L3 10.5l7 3 3 7z"/><path d="M10 13.5L21 3"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  pencil: '<path d="M4 20l1-4.5L16.5 4a1.8 1.8 0 012.5 0l1 1a1.8 1.8 0 010 2.5L8.5 19z"/>',
+  photo: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
+};
+const ic = (n, cls = '') => `<svg class="lo-ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const LOGO = '<span class="lo-logo" aria-label="LinkedOut">Lo</span>';
+const REACT = '<span class="lo-rx"><i style="background:#378fe9"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 10h3l2.5-6c1.5 0 2.3 1.2 2 2.6L13.8 10H19a1.5 1.5 0 011.5 1.8l-1 5.2a2 2 0 01-2 1.6H7z"/></svg></i><i style="background:#df704d"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 20.5l-7-7a4.2 4.2 0 016-6l1 1 1-1a4.2 4.2 0 016 6z"/></svg></i><i style="background:#6dae4f"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3.5a6 6 0 00-3.4 11v2.6h6.8V14.5A6 6 0 0012 3.5zM9.5 19h5v1.5h-5z"/></svg></i></span>';
+const SQ = ['#0a66c2', '#b24020', '#057642', '#7a3e9d', '#c37d16'];
+const logoSq = (txt, seed) => `<span class="lo-sq" style="background:${SQ[hash(seed) % SQ.length]}">${esc((txt || '?').trim().charAt(0).toUpperCase())}</span>`;
 
 function render(root, phone) {
   const entries = game.memory.all();
@@ -128,93 +187,141 @@ function render(root, phone) {
   const chance = Math.round(game.interviewChance() * 100);
   const posts = entries.filter((e) => e.linkedin).reverse();
   const scrolls = entries.filter((e) => e.id === SCROLL_ID).reverse();
+  const left = cooldownLeft(entries);
+  const yg = yearlyGpas();
+  const views = 3 + (entries.length * 7) % 40;
 
-  const item = (e, icon) => `<li><span class="lo-item-ic">${icon}</span><span><b>${esc(e.resume || e.title || e.outcome)}</b>${
-    e.place ? `<small>📍 ${esc(e.place)}</small>` : ''}${e.outcome && e.resume ? `<small>${esc(e.outcome)}</small>` : ''}</span></li>`;
-  const section = (title, icon, list, empty) => `<section class="lo-card"><h4>${title}</h4>${
-    list.length ? `<ul class="lo-list">${list.map((e) => item(e, icon)).join('')}</ul>` : `<p class="lo-empty">${empty}</p>`}</section>`;
+  const actions = `<div class="lo-actions"><button type="button">${ic('like')}<span>Like</span></button><button type="button">${ic('comment')}<span>Comment</span></button><button type="button">${ic('repost')}<span>Repost</span></button><button type="button">${ic('send')}<span>Send</span></button></div>`;
+  const counts = (n, c) => `<div class="lo-counts">${REACT}<span class="lo-n">${n}</span><span class="lo-sp"></span><span>${c} comments</span></div>`;
+  const post = ({ avatar, name, sub, time, text, likes, comments, cls = '', fx = '' }) => `
+    <article class="lo-card lo-post ${cls}">
+      <header class="lo-post-h">${avatar}<div class="lo-who"><b>${esc(name)}</b><small>${esc(sub)}</small><small>${esc(time)} · ${ic('globe', 'lo-ic-s')}</small></div>${ic('more', 'lo-more')}</header>
+      <p class="lo-text">${esc(text)}</p>${fx}${counts(likes, comments)}${actions}
+    </article>`;
+  const me = `<span class="lo-av lo-av-me">${BLOB}</span>`;
+  const myPost = (e) => post({ avatar: me, name: 'You', sub: headline(s), time: ago(e.at), text: e.linkedin, likes: likesFor(e), comments: hash(e.at) % 12 });
 
-  const badges = [
-    s.gpa > 0 && `🎓 GPA ${s.gpa.toFixed(2)}`,
-    s.coop > 0 && `💼 ${s.coop} work term${s.coop > 1 ? 's' : ''}`,
-    s.extracurriculars > 0 && `🎪 ${s.extracurriculars} club${s.extracurriculars > 1 ? 's' : ''}`,
-    s.projects > 0 && `🛠️ ${s.projects} project${s.projects > 1 ? 's' : ''}`,
-    s.sanity >= 70 && '🌸 Still sane',
-  ].filter(Boolean);
+  const item = (e, kind) => `<li>${logoSq(e.place || e.resume || e.title, e.id || e.title)}<div><b>${esc(e.resume || e.title || e.outcome)}</b>${
+    e.place ? `<span>${esc(e.place)}${kind === 'coop' ? ' · Co-op' : ''}</span>` : ''}${e.outcome && (e.resume || e.id === 'ubc') ? `<small>${esc(e.outcome)}</small>` : ''}</div></li>`;
+  const section = (title, list, empty, kind) => `<section class="lo-card lo-sec"><div class="lo-sec-h"><h4>${title}</h4>${ic('plus', 'lo-ic-s')}</div>${
+    list.length ? `<ul class="lo-list">${list.map((e) => item(e, kind)).join('')}</ul>` : `<p class="lo-empty">${empty}</p>`}</section>`;
+  const skills = [
+    ['Networking', Math.max(1, s.connections)], ['Time Management', Math.max(0, Math.round(s.sanity / 12))],
+    ['Cramming', 4 + (entries.length % 5)], ['Synergy', 2 + s.extracurriculars], ['Leveraging Paradigms', s.projects],
+  ].filter(([, n]) => n > 0).slice(0, 4);
 
   const profile = `
-    <div class="lo-top lo-card">
+    <section class="lo-card lo-top">
       <div class="lo-banner"></div>
-      <div class="lo-avatar">${BLOB}<span class="lo-otw">#OpenToWork</span></div>
-      <h3 class="lo-name">You <small>(they/them) · 1st</small></h3>
-      <p class="lo-headline">${esc(headline(s))}</p>
-      <p class="lo-meta">University of British Columbia · Vancouver</p>
-      <p class="lo-conn"><b>${s.connections}</b> connection${s.connections === 1 ? '' : 's'} <span>· ${3 + (entries.length * 7) % 40} profile views 👀</span></p>
-      ${badges.length ? `<div class="lo-badges">${badges.map((b) => `<span>${b}</span>`).join('')}</div>` : ''}
-      <div class="lo-strength"><span>Profile strength: <b>${str.label}</b></span><i style="--p:${str.pct}%"></i></div>
-    </div>
-    ${section('Experience', '💼', sec.coop, 'No work experience yet. Have you tried being born with 3 years of experience?')}
-    ${section('Extracurriculars', '🎪', sec.extracurriculars, 'Join a club on Imagine Day to unlock "leadership" ✨')}
-    ${section('Projects', '🛠️', sec.projects, 'Your GitHub is a ghost town 👻')}
-    <section class="lo-card"><h4>Activity</h4>${posts.length ? posts.map((e) => `
-      <article class="lo-post mine"><div class="lo-post-h"><span class="lo-mini">${BLOB}</span><b>You</b><small>${ago(e.at)}</small></div>
-        <p>${esc(e.linkedin)}</p><div class="lo-react">👏💡❤️ <span>${likesFor(e)}</span> · ${hash(e.at) % 12} comments</div></article>`).join('')
-      : '<p class="lo-empty">You haven\'t posted yet. Go do something, then be humble about it. 🙏</p>'}</section>`;
+      <div class="lo-avatar">${BLOB}</div>
+      <div class="lo-top-in">
+        <h3 class="lo-name">You <small>(they/them)</small></h3>
+        <p class="lo-headline">${esc(headline(s))}</p>
+        <p class="lo-meta">UBC · Vancouver, British Columbia · <a>Contact info</a></p>
+        <p class="lo-conn"><a>${s.connections >= 500 ? '500+' : s.connections} connection${s.connections === 1 ? '' : 's'}</a></p>
+        <div class="lo-btns"><button type="button" class="lo-pri">Open to</button><button type="button" class="lo-sec-btn">Add profile section</button><button type="button" class="lo-sec-btn lo-sq-btn">${ic('more')}</button></div>
+        <div class="lo-otw"><b>Open to work</b><span>Student, Intern and Co-op roles</span><a>Show details</a></div>
+      </div>
+    </section>
+    <section class="lo-card lo-sec"><div class="lo-sec-h"><h4>Analytics</h4></div><p class="lo-priv">${ic('globe', 'lo-ic-s')} Private to you</p>
+      <div class="lo-an"><div>${ic('people')}<b>${views} profile views</b><small>Discover who's viewed your profile.</small></div><div>${ic('search')}<b>${strength(s).pct}% profile strength</b><small>${str.label}</small></div></div></section>
+    <section class="lo-card lo-sec"><div class="lo-sec-h"><h4>About</h4>${ic('pencil', 'lo-ic-s')}</div>
+      <p class="lo-about">${esc(headline(s))}. Passionate about leveraging opportunities to synergize with stakeholders.${s.gpa > 0 ? ` GPA ${s.gpa.toFixed(2)}.` : ''}</p></section>
+    <section class="lo-card lo-sec"><div class="lo-sec-h"><div><h4>Activity</h4><small class="lo-sub">${s.connections} followers</small></div><button type="button" class="lo-pill">Create a post</button></div>
+      ${posts.length ? `<div class="lo-act">${posts.slice(0, 4).map((e) => `<div class="lo-act-i"><small>You posted this · ${ago(e.at)}</small><p>${esc(e.linkedin)}</p><small>${likesFor(e)} reactions · ${hash(e.at) % 12} comments</small></div>`).join('')}</div>`
+        : '<p class="lo-empty">You haven\'t posted yet. Go do something, then be humble about it.</p>'}</section>
+    ${section('Experience', sec.coop, 'No work experience yet. Have you tried being born with 3 years of experience?', 'coop')}
+    ${section('Education', [{ id: 'ubc', title: 'University of British Columbia', place: 'Bachelor of Applied Science', outcome: s.gpa > 0 ? `Cumulative GPA ${s.gpa.toFixed(2)}${yg.length ? ' · ' + yg.map((g, i) => `Y${i + 1}: ${Number(g).toFixed(2)}`).join(', ') : ''}` : 'In progress' }], '')}
+    ${section('Projects', sec.projects, 'Your GitHub is a ghost town.')}
+    ${section('Volunteering and extracurriculars', sec.extracurriculars, 'Join a club on Imagine Day to unlock "leadership".')}
+    ${section('Licenses and certifications', [{ id: 'cert', title: 'WHMIS Certification', place: 'UBC Safety and Risk Services', outcome: 'Issued Sep 2026' }], '')}
+    <section class="lo-card lo-sec"><div class="lo-sec-h"><h4>Skills</h4>${ic('plus', 'lo-ic-s')}</div>
+      <ul class="lo-skills">${skills.map(([k, n]) => `<li><b>${k}</b><span>${ic('people', 'lo-ic-s')} ${n} endorsement${n > 1 ? 's' : ''}</span></li>`).join('') || '<li class="lo-empty">No skills yet.</li>'}</ul></section>`;
 
-  const left = cooldownLeft(entries);
   const feed = `
-    <div class="lo-scroll-wrap">
-      <button type="button" class="lo-scroll"${left > 0 ? ' disabled' : ''}>${left > 0 ? `🧘 Touch grass… ${Math.ceil(left)}s` : '📜 Scroll the feed'}</button>
+    <section class="lo-card lo-compose"><span class="lo-av lo-av-me">${BLOB}</span><button type="button" class="lo-start">Start a post</button></section>
+    <section class="lo-card lo-refresh">
+      <button type="button" class="lo-scroll"${left > 0 ? ' disabled' : ''}>${left > 0 ? `Touch grass… ${Math.ceil(left)}s` : 'Scroll the feed'}</button>
       <p class="lo-hint">Might be a useful tip. Might ruin your day.</p>
-    </div>
-    ${scrolls.length ? scrolls.map((e) => {
+    </section>
+    ${scrolls.map((e) => {
       const good = e.stats?.interviewBonus > 0;
-      return `<article class="lo-post lo-card ${good ? 'good' : 'bad'}${e.at === fresh ? ' fresh' : ''}">
-        <div class="lo-post-h"><span class="lo-mini lo-mini-other">${good ? '💡' : '🚀'}</span><b>${esc(e.author || 'Someone')}</b><small>${ago(e.at)}</small></div>
-        <p>${esc(e.post || e.outcome)}</p>
-        <div class="lo-react">👏💡❤️ <span>${likesFor(e) * 17}</span><em class="lo-fx">${good ? `+${FEED.tipBonus} interview prep` : `+${FEED.anxietyGain} anxiety`}</em></div>
-      </article>`;
-    }).join('') : '<p class="lo-empty">Your feed is quiet… for now.</p>'}`;
+      return post({ avatar: logoSq(e.author || '?', e.author), name: e.author || 'Someone', sub: good ? 'Recruiter · Career tips' : 'Thought Leader | Disrupting Disruption', time: ago(e.at),
+        text: e.post || e.outcome, likes: likesFor(e) * 17, comments: hash(e.at) % 90, cls: `${good ? 'good' : 'bad'}${e.at === fresh ? ' fresh' : ''}`,
+        fx: `<div class="lo-fx">${good ? `+${FEED.tipBonus} interview prep` : `+${FEED.anxietyGain} anxiety`}</div>` });
+    }).join('')}
+    ${npcPosts().map((p) => post({ avatar: `<span class="lo-ini" style="background:${SQ[hash(p.name) % SQ.length]}">${esc(p.name[0])}</span>`, name: p.name, sub: p.sub, time: ago(p.at), text: p.text, likes: 5 + hash(p.at + p.name) % 400, comments: hash(p.text) % 40 })).join('')}
+    ${posts.map(myPost).join('')}
+    ${scrolls.length || posts.length || npcPosts().length ? '' : '<p class="lo-empty lo-c">Your feed is quiet… for now.</p>'}`;
+
+  const stub = (title, body) => `<section class="lo-card lo-sec"><div class="lo-sec-h"><h4>${title}</h4></div>${body}</section>`;
+  const pages = {
+    profile, feed,
+    network: stub('My Network', `<ul class="lo-list"><li><span class="lo-sq" style="background:#0a66c2">${ic('people')}</span><div><b>Connections</b><span>${s.connections}</span></div></li><li><span class="lo-sq" style="background:#057642">${ic('plus')}</span><div><b>Invitations</b><span>${entries.length % 4} pending</span></div></li></ul>`),
+    post: stub('Create a post', `<p class="lo-about">What do you want to talk about? Go do something first, then be humble about it.</p>`),
+    notifs: stub('Notifications', posts.length ? `<ul class="lo-list">${posts.slice(0, 6).map((e) => `<li>${me}<div><b>${hash(e.at) % 40 + 2} people reacted to your post</b><span>${esc(e.linkedin.slice(0, 60))}…</span><small>${ago(e.at)}</small></div></li>`).join('')}</ul>` : '<p class="lo-empty">Nothing yet.</p>'),
+    jobs: stub('Jobs', `<ul class="lo-list"><li>${logoSq('I', 'intern')}<div><b>Software Engineer Intern</b><span>Vancouver, BC · Easy Apply</span><small>Interview odds right now: ${chance}%</small></div></li></ul>`),
+  };
+  const tabs = [['feed', 'Home', 'home'], ['network', 'My Network', 'people'], ['post', 'Post', 'plus'], ['notifs', 'Notifications', 'bell'], ['jobs', 'Jobs', 'jobs']];
 
   root.innerHTML = `
-    <div class="lo-brand"><span class="lo-logo">Linked<b>Out</b></span><span class="lo-tag">the professional anxiety network</span></div>
-    <div class="lo-tabs">
-      <button type="button" data-tab="profile" class="${tab === 'profile' ? 'on' : ''}">Profile</button>
-      <button type="button" data-tab="feed" class="${tab === 'feed' ? 'on' : ''}">Feed</button>
-    </div>
-    <div class="lo-body">${tab === 'profile' ? profile : feed}</div>
-    <div class="lo-vitals" title="How LinkedOut is affecting you"><span>🎯 Interview odds <b>${chance}%</b></span><span>😰 Anxiety <b>${Math.round(s.anxiety)}</b>/100</span></div>`;
+    <header class="lo-bar"><button type="button" class="lo-me" data-tab="profile" title="Profile"><span class="lo-av lo-av-s">${BLOB}</span></button>
+      <label class="lo-search">${ic('search', 'lo-ic-s')}<input type="text" placeholder="Search" aria-label="Search"></label>${LOGO}<button type="button" class="lo-msg" aria-label="Messaging">${ic('msg')}</button></header>
+    <div class="lo-body${tab === 'profile' ? ' lo-prof' : ''}">${pages[tab] || pages.feed}</div>
+    <footer class="lo-foot">
+      <div class="lo-vitals" title="How LinkedOut is affecting you"><span>Interview odds <b>${chance}%</b></span><span>Anxiety <b>${Math.round(s.anxiety)}</b>/100</span></div>
+      <nav class="lo-tabs">${tabs.map(([id, label, i]) => `<button type="button" data-tab="${id}" class="${tab === id ? 'on' : ''}">${ic(i)}<span>${label}</span></button>`).join('')}</nav>
+    </footer>`;
 
-  root.querySelectorAll('.lo-tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(root, phone); }));
+  root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(root, phone); root.parentElement?.scrollTo?.(0, 0); }));
+  root.querySelectorAll('.lo-actions button').forEach((b) => b.addEventListener('click', () => b.classList.toggle('on')));
   root.querySelector('.lo-scroll')?.addEventListener('click', () => {
     const e = scrollFeed(phone);
     if (e) { fresh = e.at; render(root, phone); }
   });
 }
 
+function openLinkedin(phone) {
+  popupOpen = true; npcUnread = 0; game.ui?.setHudBadge?.('phone', '');
+  const api = phone || { notify: (m, o) => (game.ui?.notify ? game.ui.notify(m, o) : game.toast?.(m)) };
+  return openPopup({
+    id: 'linkedin', title: 'LinkedOut', className: 'lo-pop',
+    mount(body, popup) {
+      const root = document.createElement('div');
+      root.className = 'lo-app';
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'lo-close'; x.textContent = '✕'; x.title = 'Close (Esc)';
+      x.addEventListener('click', popup.close);
+      body.append(root, x);
+      const draw = () => { const y = body.scrollTop; render(root, api); body.scrollTop = y; };
+      draw();
+      const offs = ['memory:record', 'memory:stat', 'year:change', 'store:reset', 'linkedout:npc'].map((ev) => game.on(ev, draw));
+      const timer = setInterval(() => {
+        const btn = root.querySelector('.lo-scroll');
+        if (!btn?.disabled) return;
+        const left = cooldownLeft(game.memory.all());
+        btn.disabled = left > 0;
+        btn.textContent = left > 0 ? `Touch grass… ${Math.ceil(left)}s` : 'Scroll the feed';
+      }, 1000);
+      return () => { offs.forEach((off) => off()); clearInterval(timer); fresh = null; popupOpen = false; };
+    },
+  });
+}
+
 export const linkedinApp = {
   id: 'linkedin',
   name: 'LinkedOut',
-  icon: '<span style="font:900 22px/1 var(--font);color:#fff;letter-spacing:-1px">Lo</span>',
-  color: 'linear-gradient(135deg, #a9d8f5, #7fb8e8)',
+  icon: '<span style="font:700 22px/1 -apple-system,\'Segoe UI\',Roboto,Arial,sans-serif;color:#fff;letter-spacing:-1px">Lo</span>',
+  color: '#0a66c2',
   order: 30,
+  popup: openLinkedin, // large centred popup instead of the phone screen
   open(container, phone) {
-    const root = document.createElement('div');
-    root.className = 'lo-app';
-    container.append(root);
-    render(root, phone);
-    const off = game.on('memory:record', () => render(root, phone));
-    // tick the cooldown label on the feed tab
-    const timer = setInterval(() => {
-      const btn = root.querySelector('.lo-scroll');
-      if (!btn?.disabled) return;
-      const left = cooldownLeft(game.memory.all());
-      btn.disabled = left > 0;
-      btn.textContent = left > 0 ? `🧘 Touch grass… ${Math.ceil(left)}s` : '📜 Scroll the feed';
-    }, 1000);
-    return () => { off(); clearInterval(timer); fresh = null; };
+    container.innerHTML = '<p class="ph-empty">Opening LinkedOut…</p>';
+    setTimeout(() => { phone?.close?.(); openLinkedin(phone); }, 0);
   },
 };
+
+game.ready.then(startNpcs).catch(() => {});
 
 // ── debug: #linkedin-demo seeds a few fake memory entries once ────────────────────────────────
 if (typeof location !== 'undefined' && location.hash.includes('linkedin-demo')) {

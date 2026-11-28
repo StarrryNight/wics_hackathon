@@ -89,14 +89,27 @@ Edit `src/events/imagine-day.js` — it's plain data; the shape is documented at
 A booth = `{ id, name, icon, color, start, after, nodes }`; a node can `say`, offer `choices`,
 go `next`, `record` a memory entry, launch a `minigame`, or `goto` another booth.
 
+### The event masterlist, years and progression
+- **`src/events/masterlist.js`** is the ONE place to tune the 7 yearly activities (Final Exam, Personal Project,
+  Career Fair, Club, Design Team, Hackathon, Co-op): building, years/sanity cost (`sanity: [Y1..Y4]`, `null` = not offered),
+  frequency (`year`/`game`), prerequisites, base rewards, write-ups, plus the **minigame-id table** (`MINIGAMES`)
+  and the performance rules (`PASS_PERF`, `scaleCount`, GPA = round(4.0 × perf, 2)).
+- **Performance contract:** a minigame calls `api.finish({ won, score, perf })` with `perf` in 0..1; `minigames.start()`
+  passes it through on the result. Without `perf` events use `won ? 1 : 0.4`. Events run minigames with `noRecord`
+  and apply ALL stat deltas themselves (`activities.js`, one `memory.record`), so don't also double count in `rewards()`.
+  Until a game with the intended id is registered, `placeholder-minigame.js` runs instead.
+- **`progression.js`** = service `progress` (`year()`, `yearlyGpas()`, `isDone(id)`, `status(id) -> { available, reasons[] }`, ...),
+  persisted in store key `progress`; bus events `year:change { year }` and `game:graduate { stats, yearlyGpas }`.
+  Taking the Final Exam ends the year (sanity back to 100, per-year flags reset); Year 4 = graduation.
+- Imagine Day is Year 1 only: two rows of booths along the whole of Main Mall on the Totem Park side. Generated booths
+  (design teams + clubs) are listed in `imagine-day.js`; club booths complete the "Club" prerequisite, design-team booths
+  remember the team name for the Design Team write-up. Debug hashes: `#year=N`, `#event=<id>`, `#imagine-day`.
+- Scenes: the intro of each activity plays through `game.scenes` (ids = event ids) if available, else a plain dialog.
+
 ### Add a new event
-Create `src/events/<event>.js` following `imagine-day.js` (booth chains) or `interview.js` (single
-spot + minigame; its tuning knobs are the `INTERVIEW` / `QUESTIONS` / `WRITEUPS` objects at the top).
-Then wire it in `src/events/index.js`: place it after `game.ready`, include it in the nearest-spot
-check for the **F** prompt, and add it to `active()` so it shows in the phone's Events app (Go ›
-navigates there). Note: `index.js` currently wires the two events by hand — if you add a third,
-consider turning that into a small list/registry in the same PR, and tell the team first since
-everyone adding events touches that file.
+Masterlist activity: add an entry to `EVENTS` in `masterlist.js` (+ a `MINIGAMES` id, + a scene art id if you want
+an illustration). Booth-style event: follow `imagine-day.js` and wire it in `src/events/index.js` (nearest-spot check
+for **F**, `active()` for the phone's Events app).
 
 ### Tune the interview odds
 The formula lives in one place: `INTERVIEW_ODDS` in `src/game/api.js`
