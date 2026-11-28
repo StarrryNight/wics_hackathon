@@ -24,7 +24,7 @@
 //   minigame  { id, won, lost, skip } — launches minigame `id`, then continues at node won/lost
 //             (skip: node used when that minigame isn't registered or was quit; default = won)
 //   goto      booth id — sets the pink goal heart on that booth (chain into another booth)
-//   complete  'club' — reaching this node marks the masterlist prerequisite "Club" as completed (unlocks Design Team)
+//   complete  'club' — reaching this node marks the masterlist prerequisite "Club" as completed
 //   team      design-team name — remembered as the team you signed up for (names it in the Design Team write-up)
 //   (a node with no choices / next / minigame ends the booth's chain)
 //

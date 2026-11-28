@@ -102,7 +102,7 @@ go `next`, `record` a memory entry, launch a `minigame`, or `goto` another booth
   persisted in store key `progress`; bus events `year:change { year }` and `game:graduate { stats, yearlyGpas }`.
   Taking the Final Exam ends the year (sanity back to 100, per-year flags reset); Year 4 = graduation.
 - Imagine Day is Year 1 only: two rows of booths along the whole of Main Mall on the Totem Park side. Generated booths
-  (design teams + clubs) are listed in `imagine-day.js`; club booths complete the "Club" prerequisite, design-team booths
+  (design teams + clubs) are listed in `imagine-day.js`; club booths mark "Club" completed (no longer a prerequisite), design-team booths
   remember the team name for the Design Team write-up. Debug hashes: `#year=N`, `#event=<id>`, `#imagine-day`.
 - Scenes: the intro of each activity plays through `game.scenes` (ids = event ids) if available, else a plain dialog.
 
