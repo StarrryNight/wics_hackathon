@@ -17,7 +17,7 @@
 //   writeups      { good, bad } → memory entry { outcome, resume, linkedin, instagram, notify }
 //                 ('{gpa}' in a string is replaced by the yearly GPA).
 // Imagine Day (Year-1 intro, Main Mall) is NOT here — see imagine-day.js; its club booth counts as
-// "Club completed" for prerequisites (booth flag `club: true`).
+// "Club completed" (booth flag `club: true`; no event requires it currently).
 import { INTERVIEW, sumStats } from './interview.js';
 
 export const START_SANITY = 100;
@@ -129,7 +129,7 @@ export const EVENTS = [
   {
     id: 'design-team', title: 'Design Team', icon: '⚙️', building: 'Wayne & William White Engineering Design Centre',
     description: 'A serious engineering team. +2 extracurriculars, +1 project.',
-    sanity: [30, 30, null, null], frequency: 'game', requires: ['club'], reward: { extracurriculars: 2, projects: 1 },
+    sanity: [30, 30, null, null], frequency: 'game', requires: [], reward: { extracurriculars: 2, projects: 1 },
     writeups: {
       good: { outcome: 'joined a design team', notify: 'Design team joined! +2 extracurriculars, +1 project',
         resume: 'Design Team — contributed to a competition-grade engineering project', linkedin: 'Thrilled to join a world-class design team! Hard hats on 🏗️',
