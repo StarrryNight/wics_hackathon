@@ -371,6 +371,18 @@ import demo from './games/demo.js'; // PLACEHOLDER — only for testing the fram
 api.register(demo);
 import interview from './games/interview.js'; // Co-op Interview (chance game, src/events/interview.js)
 api.register(interview);
+import finalExam from './games/final-exam.js';
+api.register(finalExam);
+import careerFair from './games/career-fair.js';
+api.register(careerFair);
+import clubFishing from './games/club-fishing.js';
+api.register(clubFishing);
+import resumePong from './games/resume-pong.js';
+api.register(resumePong);
+import professionalSlacker from './games/professional-slacker.js';
+api.register(professionalSlacker);
+import vibeCoding from './games/vibe-coding.js';
+api.register(vibeCoding);
 
 // ---------- dev launcher: #minigame=<id>[&skipintro]  |  #minigames ----------
 function fromHash() {
