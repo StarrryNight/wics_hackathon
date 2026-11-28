@@ -11,6 +11,7 @@ const features = {
   nav: () => import('./nav/index.js'),
   start: () => import('./start/index.js'),
   scenes: () => import('./scenes/index.js'),
+  tasks: () => import('./tasks/index.js'),
   endings: () => import('./endings/index.js'),
   demo: () => import('./demo/index.js'),
 };
