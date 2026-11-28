@@ -29,6 +29,9 @@
 //   'minigame:start'   { id }                        a minigame overlay opened (src/minigames)
 //   'minigame:end'     { id, won, score, quit }      round finished or was quit (Esc)
 //   'store:reset'      { kept }                      game.store.reset() wiped progress
+//   'memory:stat'      { key, value, stats }         game.memory.setStat() changed a stat
+//   'year:change'      { year }                      a new school year began (src/events/progression.js)
+//   'game:graduate'    { stats, yearlyGpas }         the Year-4 Final Exam was taken: the run is over
 //
 // ── Store keys (game.store) — persisted in localStorage ───────────────────────────────────────
 //   'coins'            number   currency earned from events/minigames
@@ -47,6 +50,8 @@
 //       kind: 'event' | 'minigame' | 'choice';  stats: deltas e.g. { extracurriculars: 1, sanity: -5 }
 //       resume/linkedin/instagram: optional one-line write-ups for that app. Returns the stored entry
 //       (adds { at: ISO time }). Applies stat deltas and emits 'memory:record' { entry, stats }.
+//   game.memory.setStat(key, value)  ADDITIVE: set a stat to an absolute value (clamped; e.g. sanity reset to 100 on a new
+//       year, cumulative GPA). Emits 'memory:stat' { key, value, stats }. Prefer record({ stats }) for deltas.
 //   game.memory.all()     -> entries, oldest first        game.memory.stats() -> current stats
 //   game.memory.STATS     -> stat definitions { key: { label, start, target } } (from the design doc)
 //   Stored under store keys 'memory' (entries) and 'stats'.
@@ -67,7 +72,10 @@
 //                open(appId?)  close()  isOpen()  registerApp({ id, name, icon, color, order?, open(container, phone) })
 //                app.open renders into `container` (may return a cleanup fn); `phone` = { close(), home(),
 //                open(appId), setTitle(text), notify(msg, opts) }. Debug hash: #phone or #phone=<appId>.
-//   events.active() -> [{ id, title, icon, place, description, x, y, booths, done, total }] (Events app)
+//   events.active() -> [{ id, title, icon, place, description, x, y, booths, done, total,
+//                         available, isDone, reasons[], sanityCost, years }] (Events app; src/events/index.js)
+//   'progress'   provided by src/events (progression.js): year(), yearlyGpas(), cumulativeGpa(), isDone(id),
+//                isCompleted(id), status(id) -> { available, done, reasons[], cost }, graduated(). Persisted in store key 'progress'.
 
 const listeners = new Map();
 const services = new Map();
@@ -164,6 +172,14 @@ game.memory = {
     return Object.fromEntries(Object.entries(STATS).map(([k, d]) => [k, k in saved ? saved[k] : d.start]));
   },
   all() { return game.store.get('memory', []).slice(); },
+  setStat(key, value) {
+    const st = game.memory.stats();
+    if (!(key in st)) return;
+    const [lo, hi] = CLAMP[key] || [-Infinity, Infinity];
+    st[key] = Math.max(lo, Math.min(hi, Math.round(value * 100) / 100));
+    game.store.set('stats', st);
+    game.emit('memory:stat', { key, value: st[key], stats: st });
+  },
   record(entry) {
     const e = { ...entry, at: new Date().toISOString() };
     game.store.set('memory', [...game.store.get('memory', []), e]);

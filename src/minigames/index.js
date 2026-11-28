@@ -12,6 +12,7 @@
 //   isOpen()               true while a minigame overlay is showing
 //   openPicker()           shows a menu of all games (also: URL hash #minigames)
 //
+//   start() resolves { won, score, perf?, quit } .
 // def = {
 //   id, title, description, icon (emoji), duration (s, optional: framework timer → onTimeUp),
 //   howTo: string[] (optional bullet lines for the title card),
@@ -31,7 +32,8 @@
 //   after(ms, fn)            managed setTimeout (auto-cleared)
 //   shake(px), flash(color)  juice (toned down with reduceMotion)
 //   sfx(name)                'good'|'bad'|'pop'|'jump'|'tick'|'win'|'lose'
-//   finish({ won, score })   end the round → results card
+//   finish({ won, score, perf? })   perf 0..1 = how well it went; it is passed through on the resolved result
+//                            (events scale rewards by it; without perf they use won ? 1 : 0.4). End the round → results card
 import { game } from '../game/api.js';
 import './minigames.css';
 
@@ -139,7 +141,7 @@ function runSession(def, options, resolve) {
       flashEl.animate([{ opacity: reduceMotion ? 0.15 : 0.55 }, { opacity: 0 }], { duration: reduceMotion ? 200 : 300 });
     },
     sfx,
-    finish(r = {}) { if (phase === 'play' || phase === 'countdown') endRound({ won: !!r.won, score: r.score ?? score }); },
+    finish(r = {}) { if (phase === 'play' || phase === 'countdown') endRound({ won: !!r.won, score: r.score ?? score, perf: r.perf }); },
   };
 
   // frame loop
@@ -267,6 +269,7 @@ function runSession(def, options, resolve) {
     const newBest = r.score > 0 && (bests[def.id] == null || r.score > bests[def.id]);
     if (newBest) { bests[def.id] = r.score; game.store.set('minigameBest', bests); }
     result = { won: r.won, score: r.score, quit: false };
+    if (r.perf != null) result.perf = Math.max(0, Math.min(1, r.perf)); // performance 0..1 (events scale rewards by it)
     if (!options.noRecord && game.memory?.record) {
       let stats;
       try { stats = def.rewards?.(result) || undefined; } catch (err) { console.error(err); }

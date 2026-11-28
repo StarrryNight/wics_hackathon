@@ -20,14 +20,20 @@ export const eventsApp = {
       phone.notify(`Goal: ${name}`, { icon: '💗' });
     };
 
-    container.innerHTML = `<p class="ph-sub">Happening now ✨</p>${list.map((ev, i) => `
-      <div class="ph-ev" data-i="${i}">
+    const stats = game.memory?.stats?.() || {};
+    const year = game.progress?.year?.();
+    const head = year ? `Year ${year} · Sanity ${Math.round(stats.sanity ?? 0)}` : 'Happening now ✨';
+    // events.active() fields: available / isDone / reasons[] / sanityCost (locked ones are greyed with their requirements)
+    container.innerHTML = `<p class="ph-sub">${head}</p>${list.map((ev, i) => `
+      <div class="ph-ev" data-i="${i}"${ev.available === false ? ' style="opacity:.6;filter:grayscale(.6)"' : ''}>
         <button type="button" class="ph-ev-main">
           <span class="ph-ev-icon">${esc(ev.icon)}</span>
           <span class="ph-ev-text">
             <b>${esc(ev.title)}</b>
             <small>📍 ${esc(ev.place)}</small>
             ${ev.description ? `<small>${esc(ev.description)}</small>` : ''}
+            ${ev.sanityCost != null ? `<small>${ev.isDone ? '✓ Done' : `−${ev.sanityCost} sanity`}</small>` : ''}
+            ${ev.available === false && ev.reasons?.length ? `<small>🔒 ${esc(ev.reasons.join(' · '))}</small>` : ''}
             ${ev.total ? `<span class="ph-ev-prog">${ev.done}/${ev.total} booths visited</span>` : ''}
           </span>
           <span class="ph-ev-go">Go ›</span>

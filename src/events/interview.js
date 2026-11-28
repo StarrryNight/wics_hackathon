@@ -1,14 +1,10 @@
-// Interview event — a co-op interview at the Robert H. Lee Alumni Centre (where the design doc puts
-// Career Fair / Co-op). Walk up to the building → "F · Co-op interview" → dialog → the 'interview'
-// minigame (src/minigames/games/interview.js): two buzzword questions, then a wheel whose success
-// slice is your chance. The roll is luck, not skill: chance = game.interviewChance() (src/game/api.js,
-// raised by interviewBonus, lowered by anxiety — both set by the LinkedIn phone app) + answer nudges.
-//
-// Repeatable. Stats change through the minigame's rewards(result) (one 'minigame' memory entry);
-// the event then writes one 'event' memory entry with the résumé / LinkedIn / Instagram write-ups.
-// Debug hash: #interview spawns you at the door.
+// Co-op Interview data + odds math. The interview is now the minigame step of the masterlist **Co-op**
+// event (src/events/masterlist.js, same building as Career Fair); the 'interview' minigame
+// (src/minigames/games/interview.js) imports the numbers/questions below. The odds are luck, not skill:
+// chance = game.interviewChance() (src/game/api.js, raised by interviewBonus, lowered by anxiety — both
+// set by the LinkedIn phone app) + answer nudges. Sanity, work-experience reward and the write-ups now
+// come from the masterlist (activities.js applies them once; the minigame runs with noRecord).
 import { game } from '../game/api.js';
-import { pill } from './markers.js';
 
 // ═══════════════════════════════ TUNING — all the numbers live here ═══════════════════════════════
 export const INTERVIEW = {
@@ -110,99 +106,3 @@ export function chanceBreakdown(nudge = 0) {
 
 const pct = (f, sign) => `${sign && f >= 0 ? '+' : f < 0 ? '−' : ''}${Math.round(Math.abs(f) * 100)}%`;
 export const fmtPct = pct;
-
-// ---------------------------------------------------------------- placement
-function distToRings(rings, x, y) {
-  let best = Infinity;
-  for (const r of rings) {
-    const n = r.length / 2;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const ax = r[2 * i], ay = r[2 * i + 1], ex = r[2 * j] - ax, ey = r[2 * j + 1] - ay;
-      const t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1);
-      best = Math.min(best, Math.hypot(x - ax - t * ex, y - ay - t * ey));
-    }
-  }
-  return best;
-}
-
-// -> { def, x, y (door, outside the building), cx, cy (marker), rings } or null
-export function placeInterview(world) {
-  const hit = world.search(INTERVIEW.search, 5).find((p) => p.kind === 'building');
-  const b = hit && world.buildings.find((o) => o.name === hit.name);
-  if (!b) { console.warn(`[events] interview: building '${INTERVIEW.search}' not found`); return null; }
-  const [cx, cy] = b.c;
-  // door = an edge midpoint pushed 4 m outward, the one closest to a pedestrian path / footway
-  const walk = world.data.lines.filter((l) => l.k === 'pedestrian' || l.k === 'footway')
-    .flatMap((l) => { const p = []; for (let i = 0; i + 1 < l.p.length; i += 2) if (Math.hypot(l.p[i] - cx, l.p[i + 1] - cy) < 120) p.push([l.p[i], l.p[i + 1]]); return p; });
-  let door = null;
-  for (const r of b.rings) {
-    const n = r.length / 2;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const mx = (r[2 * i] + r[2 * j]) / 2, my = (r[2 * i + 1] + r[2 * j + 1]) / 2;
-      const ex = r[2 * j] - r[2 * i], ey = r[2 * j + 1] - r[2 * i + 1], len = Math.hypot(ex, ey) || 1;
-      for (const s of [1, -1]) {
-        const x = mx + (-ey / len) * 4 * s, y = my + (ex / len) * 4 * s;
-        if (world.buildingAt(x, y) >= 0 || !world.onLand(x, y)) continue;
-        const d = walk.length ? Math.min(...walk.map(([px, py]) => Math.hypot(px - x, py - y))) : 0;
-        if (!door || d < door.d) door = { x, y, d };
-      }
-    }
-  }
-  if (!door) door = { x: cx, y: cy + Math.sqrt(b.a) };
-  return {
-    def: { id: INTERVIEW.id, name: INTERVIEW.title, icon: INTERVIEW.icon, color: '#a98bf0' },
-    x: door.x, y: door.y, cx, cy, rings: b.rings,
-    dist: (x, y) => distToRings(b.rings, x, y),
-  };
-}
-
-// ---------------------------------------------------------------- the event itself
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-export async function runInterview(ui) {
-  const I = INTERVIEW, b = chanceBreakdown(0);
-  const go = await ui.dialog({
-    title: `${I.icon} ${I.title}`,
-    body: `<p class="ev-say">A recruiter in a quarter-zip waves you into the ${esc(I.place)}. "We'll keep this casual!" (It will not be casual.)</p>
-      <p class="ev-say"><b>Your odds: ${pct(b.chance)}</b> — base ${pct(b.base)} · LinkedIn prep ${pct(b.prep, true)} · anxiety ${pct(b.anxiety, true)}${b.clamped ? ' (capped 5–95%)' : ''}<br>
-      Costs ${I.sanityCost} sanity. Your answers nudge the odds a little; the rest is pure luck.</p>`,
-    buttons: [{ label: 'Not yet', value: false }, { label: 'Walk in 💼', value: true, primary: true }],
-    dismissable: true,
-  });
-  if (!go) return;
-  const mg = game.minigames;
-  if (!mg?.start) { console.warn('[events] interview: minigames service missing'); return; }
-  let r;
-  try { r = await mg.start(I.id, { event: I.id }); } catch (err) { console.error('[events] interview minigame failed', err); return; }
-  if (!r || r.quit) return; // walked out mid-interview: nothing happened
-  const w = r.won ? WRITEUPS.won : WRITEUPS.lost;
-  game.memory?.record({
-    kind: 'event', id: I.id, title: I.title, place: I.place, event: I.id, outcome: w.outcome,
-    tags: ['interview', r.won ? 'offer' : 'rejection'], chance: r.score,
-    resume: w.resume, linkedin: w.linkedin, instagram: w.instagram,
-  });
-  ui.notify?.(w.notify, { icon: r.won ? '🎉' : '📧' });
-}
-
-// ---------------------------------------------------------------- marker over the building
-export function drawInterview(ctx, info, spot, near) {
-  const { time, W, H, worldToScreen, mapMode } = info;
-  const label = `${INTERVIEW.icon} ${INTERVIEW.title}`;
-  const [sx, sy] = worldToScreen(spot.cx, spot.cy);
-  if (mapMode) { pill(ctx, sx, sy - 18 + Math.sin(time * 2.5) * 2, label, { border: '#a98bf0', size: 12 }); return; }
-  if (sx < -120 || sx > W + 120 || sy < -120 || sy > H + 200) return;
-  const m = Math.max(7, (worldToScreen(1, 0)[0] - worldToScreen(0, 0)[0]) * 1.6);
-  const bob = near ? Math.sin(time * 6) * 4 : Math.sin(time * 2) * 2;
-  const r = Math.max(14, 1.1 * m), by = sy - 3 * m + bob;
-  ctx.fillStyle = 'rgba(123, 90, 110, 0.18)';
-  ctx.beginPath(); ctx.ellipse(sx, sy, r * 0.9, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(sx - r * 0.45, by + r * 0.8); ctx.lineTo(sx, by + r * 1.5); ctx.lineTo(sx + r * 0.45, by + r * 0.8); ctx.closePath();
-  ctx.fillStyle = near ? '#ff6f9c' : '#a98bf0'; ctx.fill();
-  ctx.beginPath(); ctx.arc(sx, by, r, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = near ? '#ff6f9c' : '#a98bf0'; ctx.stroke();
-  ctx.font = `${Math.round(r * 1.1)}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(INTERVIEW.icon, sx, by + 1);
-  pill(ctx, sx, by - r - 16, `${INTERVIEW.title} · ${pct(chanceBreakdown(0).chance)}`, { border: near ? '#ff6f9c' : '#a98bf0', size: 13 });
-}

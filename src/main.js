@@ -130,19 +130,19 @@ function drawMapLabels(g, c, view) {
   const label = (text, x, y, font, color) => {
     g.font = font;
     const w = g.measureText(text).width + 8;
-    if (!fits(x, y, w, 18)) return;
+    if (!fits(x, y, w, 22)) return;
     g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText(text, x, y);
     g.fillStyle = color; g.fillText(text, x, y);
   };
   for (const a of areaLabels) {
     if (!inView(a.c[0], a.c[1]) || Math.sqrt(a.a) * c.zoom < 60) continue;
     const [sx, sy] = worldToScreen(a.c[0], a.c[1], c);
-    label(a.name, sx, sy, `800 13px ${FONT}`, a.k === 'water' || a.k === 'sand' ? '#3c8db5' : '#4c9b58');
+    label(a.name, sx, sy, `800 16px ${FONT}`, a.k === 'water' || a.k === 'sand' ? '#3c8db5' : '#4c9b58');
   }
   for (const b of bldLabels) {
     if (!inView(b.c[0], b.c[1]) || Math.sqrt(b.a) * c.zoom < 14) continue;
     const [sx, sy] = worldToScreen(b.c[0], b.c[1], c);
-    label(b.name, sx, sy, `800 11px ${FONT}`, INK);
+    label(b.name, sx, sy, `800 14px ${FONT}`, INK);
   }
 }
 
@@ -179,7 +179,7 @@ function drawGameOverlay(c, view) {
     ctx.globalAlpha = Math.min(1, (90 - dist) / 25);
     poiIcon(p.kind, sx, sy - 12 + bob);
     ctx.restore();
-    if (dist < 30) sign(p.name, sx, sy - 40 + bob, 1, true);
+    if (dist < 30) sign(p.name, sx, sy - 46 + bob, 1, true);
   });
   const near = [];
   for (let i = 0; i < D.buildings.length; i++) {
@@ -196,7 +196,7 @@ function drawGameOverlay(c, view) {
     shown.add(b.name);
     if (shown.size > 3) break;
     const [sx, sy] = worldToScreen(b.c[0], b.c[1] - bLift[i], c);
-    sign(b.name, sx, sy - 6, Math.max(0, Math.min(1, (45 - d) / 20)));
+    sign(b.name, sx, sy - 10, Math.max(0, Math.min(1, (45 - d) / 20)));
   }
 }
 function drawWaypoint(c) {

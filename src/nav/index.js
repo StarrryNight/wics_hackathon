@@ -59,13 +59,14 @@ function draw(ctx, z, view) {
   for (let i = 2; i < pts.length; i += 2) L += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
   if (L < 1) return;
 
-  const rpx = Math.max(2, Math.min(5, 1.6 + 0.45 * z)); // dot radius in px
+  const rpx = Math.max(4, Math.min(8, 3 + 0.8 * z)); // dot radius in px
   const r = rpx / z, sp = r * 4.2;
-  // soft band underneath
+  // bold trail: dark outline, then a solid pink band, then flowing white dots on top
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
   for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'; ctx.lineWidth = r * 2.6; ctx.stroke();
+  ctx.strokeStyle = 'rgba(90, 30, 60, 0.55)'; ctx.lineWidth = r * 4.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 111, 156, 0.95)'; ctx.lineWidth = r * 3.2; ctx.stroke();
   // dots flowing toward the goal (phase anchored at the goal so walking doesn't make them jump)
   const [x0, y0, x1, y1] = view, m = r * 2;
   ctx.beginPath();
@@ -83,8 +84,8 @@ function draw(ctx, z, view) {
     }
     acc += len;
   }
-  ctx.fillStyle = '#fffafc'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 120, 165, 0.85)'; ctx.lineWidth = r * 0.45; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = 'rgba(200, 60, 110, 0.9)'; ctx.lineWidth = r * 0.35; ctx.stroke();
 }
 
 game.on('waypoint:set', ({ x, y }) => { goal = { x, y }; reroute(); });

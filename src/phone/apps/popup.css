@@ -1,0 +1,13 @@
+/* Shared large popup for phone apps */
+.ap-pop { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(24, 26, 32, 0.62); backdrop-filter: blur(2px);
+  animation: apFade .15s ease; }
+.ap-panel { width: min(920px, 92vw); height: 90vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); font-family: Arial, Helvetica, sans-serif; }
+.ap-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 10px 0 16px; background: #f1f3f4; color: #3c4043; font: 600 13px Arial, sans-serif; }
+.ap-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-tools { display: flex; align-items: center; gap: 4px; }
+.ap-tools button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #3c4043; font: 700 17px Arial, sans-serif; cursor: pointer; }
+.ap-tools button:hover, .ap-x:hover { background: #dadce0; }
+.ap-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: #3c4043; font-size: 17px; cursor: pointer; }
+.ap-body { flex: 1; min-height: 0; overflow: auto; }
+@keyframes apFade { from { opacity: 0; } }

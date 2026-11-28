@@ -84,10 +84,14 @@ export function drawBooths(ctx, info, { booths, near, center, title, isDone }) {
 
   // tents, back to front (drawn a bit larger than life so they read at the default zoom)
   const m = Math.max(7, (worldToScreen(1, 0)[0] - worldToScreen(0, 0)[0]) * 1.6);
-  const sorted = booths.map((b) => ({ b, s: worldToScreen(b.x, b.y) })).sort((a, c) => a.s[1] - c.s[1]);
+  const sorted = [];
+  for (const b of booths) { // cull first: ~40 booths, only a handful are ever on screen
+    const s = worldToScreen(b.x, b.y);
+    if (s[0] >= -80 && s[0] <= W + 80 && s[1] >= -60 && s[1] <= H + 160) sorted.push({ b, s });
+  }
+  sorted.sort((a, c) => a.s[1] - c.s[1]);
   let anyVisible = false;
   for (const { b, s: [sx, sy] } of sorted) {
-    if (sx < -80 || sx > W + 80 || sy < -60 || sy > H + 160) continue;
     anyVisible = true;
     const hl = near === b;
     const topY = tent(ctx, sx, sy, m, b.def.color, b.def.icon, time, hl, isDone(b));

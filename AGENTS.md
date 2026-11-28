@@ -71,6 +71,15 @@ Vite + vanilla JavaScript (ES modules) + Canvas 2D. **No framework, no TypeScrip
   skipped). Grep `minigame:` in `src/events/` to see which ids events expect.
 - Test with `#minigame=<id>` (add `&skipintro`, `&norecord`).
 
+### Events / progression (`src/events/`)
+- Masterlist data (locations, rewards, years, sanity costs, prerequisites, minigame ids) = `src/events/masterlist.js`.
+  Minigame ids: final-exam → `final-exam`, personal-project / hackathon → `vibe-coding`, career-fair → `career-fair`,
+  club → `club-fishing`, design-team → `professional-slacker`, co-op → `interview` (`resume-pong` unused).
+  Until a game is registered a placeholder runs. **Perf contract:** `api.finish({ won, score, perf })`, perf 0..1
+  scales rewards (fallback `won ? 1 : 0.4`); events apply the stat deltas, so don't rely on `rewards()` for them.
+- Service `progress` (`game.progress`): year(), yearlyGpas(), isDone(id), status(id) -> { available, reasons[] };
+  bus events `year:change { year }`, `game:graduate { stats, yearlyGpas }`. Additive helper `game.memory.setStat(key, value)`.
+
 ## Game stats (from the design doc)
 `gpa`, `coop` (= "work experience"), `extracurriculars`, `projects`, `connections`,
 `sanity` (0–100), hidden `anxiety` (0–100) and `interviewBonus` (0–40). Read with
