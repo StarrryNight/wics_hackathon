@@ -4,11 +4,9 @@ export default {
   title: 'Fishing for Opportunities',
   icon: '🎣',
   description: 'Cast the hook through club offers and avoid the poop.',
-  duration: 25,
-  howTo: ['The hook swings automatically', 'Press Space or click to cast', 'Catch 6 offers before 3 poop hits'],
-  winText: 'Offer landed: membership secured.',
-  loseText: 'You caught a suspicious curriculum.',
-  rewards: (r) => r.won ? { extracurriculars: 2, connections: 1, sanity: 2 } : { extracurriculars: 1, sanity: -5 },
+  duration: 18,
+  howTo: ['Watch the swinging hook', 'Press Space, click, or tap to cast', 'Catch 6 offers and avoid 3 poop hits'],
+  rewards: (r) => r.won ? { extracurriculars: 1, connections: 1 } : { sanity: -5 },
   mount(container, api) {
     const { ctx, width: W, height: H } = api;
     let hookX = 400, hookY = 100, cast = false, vy = 0, catches = 0, misses = 0, finished = false;

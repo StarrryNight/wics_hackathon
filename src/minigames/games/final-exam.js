@@ -22,19 +22,19 @@ export default {
   title: 'Final Exam — Academic Judgment Day',
   icon: '📝',
   description: 'Answer the exam. Low sanity means more obscure questions.',
-  duration: 42,
-  howTo: ['Read each question', 'Click an answer or press 1–4', 'Score 3 or more to survive the exam'],
+  duration: 18,
+  howTo: ['Choose 1–4 or tap an answer', 'Correct answers advance the GPA', 'Unanswered questions count as wrong'],
   winText: 'Academic life: briefly saved.',
   loseText: 'The rubric was emotionally unavailable.',
-  rewards: (r) => r.won
-    ? { gpa: Math.max(0.15, r.score / 100 * 0.7), sanity: r.score >= 80 ? 3 : 0 }
-    : { gpa: -0.12, sanity: -8, anxiety: 8 },
+  rewards: (r) => r.won ? { gpa: r.score / 100 * 1.8, sanity: -2 } : { gpa: 0.45, sanity: -10, anxiety: 8 },
   mount(container, api) {
     const { ctx, width: W, height: H } = api;
     const sanity = api.options?.sanity ?? 100;
-    const pool = sanity >= 70 ? [...QUESTIONS.easy, ...QUESTIONS.hard]
-      : sanity >= 35 ? [...QUESTIONS.hard, ...QUESTIONS.niche]
-        : [...QUESTIONS.niche, ...QUESTIONS.hard];
+    const pool = sanity >= 80 ? [...QUESTIONS.easy]
+      : sanity >= 60 ? [...QUESTIONS.easy, ...QUESTIONS.hard]
+      : sanity >= 40 ? [...QUESTIONS.hard]
+      : sanity >= 20 ? [...QUESTIONS.hard, ...QUESTIONS.niche]
+        : [...QUESTIONS.niche];
     const qs = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
     let qi = 0, correct = 0, selected = null, delay = 0, finished = false;
 

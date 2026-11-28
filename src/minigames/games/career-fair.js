@@ -33,9 +33,9 @@ export default {
   rewards: (r) => r.won ? { coop: 1, connections: 2, sanity: -3 } : { connections: 1, sanity: -7, anxiety: 4 },
   mount(container, api) {
     const { ctx, width: W, height: H } = api;
-    const player = { x: 400, y: 452, r: 13, stepX: 34, stepY: 40, dir: 'up', moving: false, bump: 0 };
-    const boothXs = [145, 400, 655];
-    const laneY = [112, 162, 212, 262, 312, 362];
+    const player = { x: 400, y: 412, r: 13, stepX: 50, stepY: 50, dir: 'up', moving: false, bump: 0 };
+    const boothXs = [150, 400, 650];
+    const laneY = [112, 162, 212, 262, 312, 362, 412];
     const lanes = laneY.map((y, i) => ({
       y,
       dir: i % 2 ? -1 : 1,
@@ -54,8 +54,8 @@ export default {
       player.dir = dir;
       player.moving = true;
       player.bump = 0.12;
-      player.x = Math.max(24, Math.min(W - 24, player.x + dx));
-      player.y = Math.max(82, Math.min(H - 28, player.y + dy));
+      player.x = Math.max(50, Math.min(W - 50, player.x + dx));
+      player.y = Math.max(112, Math.min(412, player.y + dy));
     };
 
     api.onKey((e) => {
@@ -138,7 +138,7 @@ export default {
             invincible = 1.45;
             hitFlash = 0.35;
             player.x = 400;
-            player.y = 452;
+            player.y = 412;
             api.sfx('bad'); api.shake(9);
             if (lives <= 0) { finished = true; api.finish({ won: false, score: progress }); }
           }
@@ -150,14 +150,21 @@ export default {
       player.bump = Math.max(0, player.bump - dt);
       player.moving = player.bump > 0;
 
-      progress = Math.max(progress, Math.round((452 - player.y) / 370 * 100));
+      progress = Math.max(progress, Math.round((412 - player.y) / 300 * 100));
       progress = Math.min(100, progress);
       api.setScore(progress);
 
-      if (player.y <= 104) {
-        finished = true;
-        api.sfx('win'); api.flash(C.green);
-        api.finish({ won: true, score: 100 });
+      if (player.y <= 112) {
+        const reachedBooth = boothXs.some((x) => Math.abs(player.x - x) <= 58);
+        if (reachedBooth) {
+          if (!finished) {
+            finished = true;
+            api.sfx('win'); api.flash(C.green);
+            api.finish({ won: true, score: 100 });
+          }
+        } else {
+          player.y = 112;
+        }
       }
 
       // Selected-character pixel sprite.

@@ -4,11 +4,9 @@ export default {
   title: 'Vibe Coding',
   icon: '🐍',
   description: 'Grow the Claude snake by collecting bugs, without hitting walls or yourself.',
-  duration: 35,
-  howTo: ['Move with WASD or arrow keys', 'Collect 🐛 bugs', 'Avoid walls and the growing Claude tail'],
-  winText: 'The project technically builds now.',
-  loseText: 'Runtime error: vibes not found.',
-  rewards: (r) => r.won ? { projects: 1, sanity: 3 } : { projects: 0.25, anxiety: 7, sanity: -4 },
+  duration: 20,
+  howTo: ['Move with WASD or arrow keys', 'Collect 8 bugs', 'Avoid walls and the growing Claude tail'],
+  rewards: (r) => r.won ? { projects: 1, sanity: 3 } : { anxiety: 7, sanity: -4 },
   mount(container, api) {
     const { ctx, width: W, height: H } = api;
     const size = 25, cols = 28, rows = 16, ox = 50, oy = 80;
@@ -45,14 +43,14 @@ export default {
           finished = true; api.sfx('bad'); api.finish({ won: false, score: bugs });
         } else {
           snake.unshift(head);
-          if (head.x === bug.x && head.y === bug.y) { bugs++; api.setScore(bugs); api.sfx('good'); api.flash('#b8ebcf'); placeBug(); if (bugs >= 12) { finished = true; api.finish({ won: true, score: bugs }); } }
+          if (head.x === bug.x && head.y === bug.y) { bugs++; api.setScore(bugs); api.sfx('good'); api.flash('#b8ebcf'); placeBug(); if (bugs >= 8) { finished = true; api.finish({ won: true, score: bugs }); } }
           else snake.pop();
         }
       }
 
       ctx.fillStyle = '#d0c2ff'; snake.forEach((p, i) => { ctx.fillRect(ox + p.x * size + 2, oy + p.y * size + 2, size - 4, size - 4); if (i === 0) { ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('C', ox + p.x * size + size / 2, oy + p.y * size + 18); } });
       ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐛', ox + bug.x * size + size / 2, oy + bug.y * size + 20);
-      ctx.fillStyle = '#7b5a6e'; ctx.font = "800 18px 'Nunito', system-ui"; ctx.fillText(`Claude icon · bugs fixed ${bugs}/12`, W / 2, 42);
+      ctx.fillStyle = '#4e3d55'; ctx.font = "900 18px monospace"; ctx.fillText(`Claude · bugs fixed ${bugs}/8`, W / 2, 42);
     });
   },
 };

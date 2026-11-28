@@ -4,11 +4,9 @@ export default {
   title: 'Professional Slacker',
   icon: '🖥️',
   description: 'Work when the lead watches; play games while their eyes are away.',
-  duration: 24,
-  howTo: ['Hold W or press Work while the lead is watching', 'Hold G or press Game while the lead looks away', 'Avoid getting caught 3 times'],
-  winText: 'Work-life balance, technically achieved.',
-  loseText: 'The lead noticed the Victory Royale.',
-  rewards: (r) => r.won ? { projects: 1, sanity: 5, extracurriculars: 1 } : { sanity: -8, anxiety: 8 },
+  duration: 18,
+  howTo: ['Hold W or press Work while watched', 'Hold G or press Game while the lead looks away', 'Avoid 3 caught meters'],
+  rewards: (r) => r.won ? { extracurriculars: r.score >= 14 ? 2 : 1, projects: r.score >= 12 ? 1 : 0 } : { sanity: -8, anxiety: 8 },
   mount(container, api) {
     const { ctx, width: W, height: H } = api;
     let watching = true, switchT = 2.4, gameTime = 0, caught = 0, finished = false, pointerMode = null;

@@ -4,11 +4,9 @@ export default {
   title: 'Co-op — Résumé Pong',
   icon: '📄',
   description: 'Aim and throw résumés into company application bins.',
-  duration: 28,
-  howTo: ['Move the aim with pointer or Left/Right', 'Click, tap, or press Space to throw', 'Make 5 shots before your 12 résumés run out'],
-  winText: 'Application received. Co-op hopes rising.',
-  loseText: 'Three more rounds of résumé optimization.',
-  rewards: (r) => r.won ? { coop: 1, interviewBonus: 8, connections: 1 } : { coop: 0.25, interviewBonus: 2, anxiety: 5 },
+  duration: 20,
+  howTo: ['Move aim with pointer or Left/Right', 'Click, tap, or press Space to throw', 'Make 5 shots before 12 résumés run out'],
+  rewards: (r) => r.won ? { coop: Math.min(3, 1 + r.score / 5), interviewBonus: 8, connections: 1 } : { interviewBonus: 2, anxiety: 5 },
   mount(container, api) {
     const { ctx, width: W, height: H } = api;
     const bins = [140, 280, 520, 660].map((x, i) => ({ x, w: 100, y: 85, i }));
