@@ -257,53 +257,72 @@ export function drawSprite(g, spr, x, y) {
 
 // ---------------- player ----------------
 function buildPlayer(dir, anim, frame, blink, PLAYER) {
-  const PL = {
-    hi: PLAYER.bodyLight, light: mix(PLAYER.bodyLight, PLAYER.body, 0.5), body: PLAYER.body, mid: shade(PLAYER.body, -0.25),
-    feet: PLAYER.feet, feetDark: shade(PLAYER.feet, -0.25),
-  };
-  const plBody = new Set([PL.hi, PL.light, PL.body, PL.mid, PL.feet, PL.feetDark]);
-  const plLeaf = new Set([PLAYER.leaf, PLAYER.sprout, shade(PLAYER.leaf, 0.4)]);
-  const plLine = lineBy([[plLeaf, outline(PLAYER.sprout)], [plBody, PLAYER.line]]);
   const W = 16, H = 20, p = new Pix(W, H), cx = 8, gy = 19;
   const walk = anim === 'walk';
-  const up = walk ? frame % 2 : 0; // body lifts on the passing frames
-  const squash = !walk && frame === 1 ? 1 : 0; // idle breathe
-  const by = gy - 7 - up + squash * 0.5, rx = 6.4 + squash * 0.5 - up * 0.3, ry = 6 - squash * 0.5 + up * 0.3;
-  // feet (behind body bottom)
   const step = walk ? [1, 0, -1, 0][frame] : 0;
+  const lift = walk ? frame % 2 : 0;
   const side = dir === 'left' || dir === 'right';
-  const foot = (fx, fy) => { p.rect(fx, fy, 3, 2, PL.feet); p.set(fx, fy + 1, PL.feetDark).set(fx + 1, fy + 1, PL.feetDark); };
-  if (side) { foot(cx - 3 + step * 2, gy - 1); foot(cx + 0 - step * 2, gy - 1 - (step ? 0 : 0)); }
-  else { foot(cx - 5, gy - 1 - Math.max(0, step)); foot(cx + 2, gy - 1 - Math.max(0, -step)); }
-  // body: soft three-tone sphere shading, light from the top-left
-  p.ellipse(cx, by, rx, ry, (x, y, dx, dy) => {
-    const l = -(dx * 0.55 + dy * 0.8) + (bayer(x, y) - 0.5) * 0.3;
-    return l > 0.75 ? PL.hi : l > 0.25 ? PL.light : l > -0.55 ? PL.body : PL.mid;
-  });
-  // sprout: a stem with two leaves, leaning away from the walking direction
-  const lean = dir === 'left' ? 1 : dir === 'right' ? -1 : walk ? [0, 1, 0, -1][frame] % 2 : frame === 1 ? 1 : 0;
-  const top = Math.round(by - ry), sx = cx + (dir === 'up' ? 0 : 0);
-  p.set(sx, top - 1, PLAYER.sprout).set(sx + (lean > 0 ? 1 : 0), top - 2, PLAYER.sprout);
-  const lx = sx + (lean > 0 ? 1 : 0), ly = top - 3;
-  p.set(lx - 1, ly, PLAYER.leaf).set(lx - 2, ly, PLAYER.leaf).set(lx - 2, ly - 1, shade(PLAYER.leaf, 0.4));
-  p.set(lx + 1, ly, PLAYER.leaf).set(lx + 2, ly, PLAYER.leaf).set(lx + 2, ly - 1, shade(PLAYER.leaf, 0.4)).set(lx, ly, PLAYER.sprout);
-  // face
-  const ey = Math.round(by) - 1;
-  const face = (ox, eyes, blushes, mouth) => {
-    for (const ex of eyes) {
-      if (blink) p.set(cx + ox + ex, ey + 1, PLAYER.eye);
-      else { p.set(cx + ox + ex, ey, PLAYER.eye).set(cx + ox + ex, ey + 1, PLAYER.eye); }
+  const back = dir === 'up';
+  const hair = PLAYER.hair || '#37212f';
+  const hairDark = shade(hair, -0.35);
+  const skin = PLAYER.skin || '#ffd0a8';
+  const shirt = PLAYER.shirt || PLAYER.body;
+  const jacket = PLAYER.jacket || shirt;
+  const pants = PLAYER.pants || '#4a2f36';
+  const shoes = PLAYER.shoes || '#4a3446';
+  const line = PLAYER.line || '#38202d';
+
+  if (side) p.rect(cx - 2 + step, gy - 2, 4, 2, shoes);
+  else {
+    p.rect(cx - 5 - Math.max(0, step), gy - 2 - lift, 4, 2, shoes);
+    p.rect(cx + 1 + Math.max(0, step), gy - 2 - lift, 4, 2, shoes);
+  }
+  p.rect(cx - 5, gy - 6, 4, 4, pants);
+  p.rect(cx + 1, gy - 6, 4, 4, pants);
+
+  p.rect(cx - 5, gy - 12, 10, 7, jacket);
+  p.rect(cx - 2, gy - 12, 4, 7, shirt);
+  p.set(cx - 5, gy - 10, shade(jacket, -0.2)).set(cx + 4, gy - 10, shade(jacket, -0.2));
+
+  p.rect(cx - 7, gy - 11, 2, 6, side ? skin : jacket);
+  p.rect(cx + 5, gy - 11, 2, 6, side ? skin : jacket);
+  p.set(cx - 7, gy - 5, skin).set(cx + 5, gy - 5, skin);
+
+  p.rect(cx - 1, gy - 13, 2, 2, skin);
+  p.rect(cx - 4, gy - 18, 8, 7, skin);
+  p.rect(cx - 3, gy - 19, 6, 2, hair);
+
+  if (!back) {
+    if (PLAYER.sprite === 'jules') {
+      p.rect(cx - 6, gy - 18, 12, 5, hair);
+      p.set(cx - 5, gy - 19, hair).set(cx - 3, gy - 20, hair).set(cx, gy - 20, hair).set(cx + 3, gy - 19, hair).set(cx + 5, gy - 18, hair);
+      p.set(cx - 6, gy - 16, hairDark).set(cx + 5, gy - 16, hairDark);
+    } else if (PLAYER.sprite === 'nina') {
+      p.rect(cx - 5, gy - 18, 10, 5, hair);
+      p.rect(cx - 3, gy - 20, 6, 3, hair);
+      p.set(cx - 4, gy - 21, PLAYER.hairLight).set(cx + 3, gy - 21, PLAYER.hairLight);
+      p.set(cx - 1, gy - 22, hair).set(cx + 1, gy - 21, hair);
+    } else if (PLAYER.sprite === 'maya') {
+      p.rect(cx - 5, gy - 19, 10, 6, hair);
+      p.rect(cx - 6, gy - 18, 2, 7, hair);
+      p.rect(cx + 4, gy - 18, 2, 7, hair);
+      p.set(cx - 4, gy - 20, PLAYER.hairLight).set(cx - 1, gy - 20, hair).set(cx + 2, gy - 20, hairDark);
+    } else if (PLAYER.sprite === 'owen') {
+      p.rect(cx - 5, gy - 19, 10, 5, hair);
+      p.set(cx - 4, gy - 20, PLAYER.hairLight).set(cx - 2, gy - 20, hair).set(cx, gy - 20, PLAYER.hairLight).set(cx + 2, gy - 19, hairDark);
+      p.rect(cx - 5, gy - 18, 2, 4, hair);
+    } else {
+      p.rect(cx - 5, gy - 19, 10, 5, hair);
+      p.set(cx - 4, gy - 20, PLAYER.hairLight).set(cx - 1, gy - 20, hair).set(cx + 2, gy - 20, PLAYER.hairLight);
+      p.rect(cx - 5, gy - 17, 2, 4, hair);
     }
-    for (const bx of blushes) p.set(cx + ox + bx, ey + 2, PLAYER.blush).set(cx + ox + bx + 1, ey + 2, PLAYER.blush);
-    for (const mx of mouth) p.set(cx + ox + mx, ey + 2, PLAYER.eye);
-  };
-  if (dir === 'down') face(0, [-3, 2], [-5, 3], [-1, 0]);
-  else if (dir === 'left') face(-2, [-2, 2], [-3], [0]);
-  else if (dir === 'right') face(2, [-3, 1], [1], [-1]);
-  else { p.set(cx - 2, by - 3, PL.hi).set(cx - 3, by - 2, PL.hi); } // back of the head: just a shine
-  p.outline(plLine);
-  // keep the sprout's stem from merging into the outline
-  return bake(p, { shadow: [cx, gy + 0.3, 5.5 - up * 0.8, 1.6], ax: cx, ay: gy });
+  } else {
+    p.rect(cx - 5, gy - 18, 10, 6, hair);
+    p.rect(cx - 4, gy - 12, 8, 1, hairDark);
+  }
+
+  p.outline(() => line);
+  return bake(p, { shadow: [cx, gy + 0.2, 5.5, 1.4], ax: cx, ay: gy });
 }
 
 const DIRS = ['down', 'up', 'left', 'right'];
@@ -311,7 +330,7 @@ const playerCache = new Map();
 // look: a character entry from src/art/characters.js (defaults to the first one)
 export function playerSprite(dir = 'down', anim = 'idle', frame = 0, blink = false, look = CHARACTERS[0]) {
   const key = `${look.id}|${dir}${anim}${frame}${blink}`;
-  if (!playerCache.has(key)) playerCache.set(key, buildPlayer(dir, anim, frame, blink, { ...PLAYER, ...look.palette }));
+  if (!playerCache.has(key)) playerCache.set(key, buildPlayer(dir, anim, frame, blink, { ...PLAYER, ...look.palette, sprite: look.sprite || look.id }));
   return playerCache.get(key);
 }
 export const clearPlayerSprites = () => playerCache.clear(); // re-bake after a look changes

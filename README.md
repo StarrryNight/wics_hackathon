@@ -58,6 +58,7 @@ Append to `http://localhost:5173/`:
 | `#minigames`, `#minigame=<id>` (`&skipintro`, `&norecord`) | minigame picker / start one |
 | `#perf`, `#bench`, `#bench-sync` | perf overlay / scripted sprint benchmark (`[bench]` in console) |
 | `#help` | open the help panel |
+| `#start` | force the character selection screen open |
 
 ## Map data
 
